@@ -4,7 +4,7 @@
 
 - 仓库：https://github.com/pingan-sudong/lawbook-android
 - 当前版本：**v1.0.0**（versionCode 1）
-- 安装包：`中国法律手册-v1.0.0.apk`（约 50MB，见 Releases 附件，不随源码入库）
+- 安装包：`lawbook-android-v1.0.0.apk`（约 50MB，见 Releases 附件，不随源码入库）
 - 离线数据：**10,774 部**法规，约 **6,286 万字**，含宪法、法律、行政法规、司法解释、部门规章、地方性法规、案例
 - 最低系统：Android 6.0（API 23），目标 Android 14（API 34）
 
@@ -46,7 +46,7 @@
 
 ## 二、安装
 
-1. 把 `中国法律手册-v1.0.0.apk` 传到手机安装（需允许“安装未知应用”）。
+1. 把 `lawbook-android-v1.0.0.apk` 传到手机安装（需允许“安装未知应用”）。
 2. 首次启动会把内置法规库解压到应用私有目录：
    - 约 183MB，需要至少 **400MB** 可用空间；
    - 视手机性能耗时数秒，界面会显示“正在准备法规数据”。
@@ -74,7 +74,7 @@ export ANDROID_SDK_ROOT=$HOME/android-sdk
 ./build.sh
 ```
 
-脚本依次执行：`aapt2 compile/link` → `javac` → `d8` → `zipalign` → `apksigner`，产物为 `中国法律手册-v1.0.0.apk`。
+脚本依次执行：`aapt2 compile/link` → `javac` → `d8` → `zipalign` → `apksigner`，产物为 `lawbook-android-v1.0.0.apk`。
 
 签名密钥：`keystore/lawbook.jks`（**不入库**，已在 `.gitignore` 中排除）
 - alias：`lawbook`

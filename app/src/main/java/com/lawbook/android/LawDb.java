@@ -129,8 +129,11 @@ public class LawDb {
         if (bak.exists()) bak.delete();
     }
 
+    /** 反斜杠字符（用 char 码构造，避免源码转义歧义） */
+    private static final String BS = String.valueOf((char) 92);
+
     private static String escapeLike(String kw) {
-        return kw.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+        return kw.replace(BS, BS + BS).replace("%", BS + "%").replace("_", BS + "_");
     }
 
     private String where(String kw, String level, List<String> args) {
@@ -140,7 +143,8 @@ public class LawDb {
             args.add(level);
         }
         if (kw != null && kw.length() > 0) {
-            w.append(" AND (title LIKE ? ESCAPE '\\' OR content LIKE ? ESCAPE '\\')");
+            w.append(" AND (title LIKE ? ESCAPE '").append(BS)
+             .append("' OR content LIKE ? ESCAPE '").append(BS).append("')");
             String like = "%" + escapeLike(kw) + "%";
             args.add(like);
             args.add(like);
@@ -156,7 +160,7 @@ public class LawDb {
             String w = where(kw, level, args);
             String order;
             if (kw != null && kw.length() > 0) {
-                order = "CASE WHEN title LIKE ? ESCAPE '\\' THEN 0 ELSE 1 END, publish DESC, title";
+                order = "CASE WHEN title LIKE ? ESCAPE '" + BS + "' THEN 0 ELSE 1 END, publish DESC, title";
                 args.add("%" + escapeLike(kw) + "%");
             } else {
                 order = "publish DESC, title";

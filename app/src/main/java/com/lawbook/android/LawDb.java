@@ -140,7 +140,7 @@ public class LawDb {
             args.add(level);
         }
         if (kw != null && kw.length() > 0) {
-            w.append(" AND (title LIKE ? ESCAPE '\\\\' OR content LIKE ? ESCAPE '\\\\')");
+            w.append(" AND (title LIKE ? ESCAPE '\\' OR content LIKE ? ESCAPE '\\')");
             String like = "%" + escapeLike(kw) + "%";
             args.add(like);
             args.add(like);
@@ -156,7 +156,7 @@ public class LawDb {
             String w = where(kw, level, args);
             String order;
             if (kw != null && kw.length() > 0) {
-                order = "CASE WHEN title LIKE ? ESCAPE '\\\\' THEN 0 ELSE 1 END, publish DESC, title";
+                order = "CASE WHEN title LIKE ? ESCAPE '\\' THEN 0 ELSE 1 END, publish DESC, title";
                 args.add("%" + escapeLike(kw) + "%");
             } else {
                 order = "publish DESC, title";

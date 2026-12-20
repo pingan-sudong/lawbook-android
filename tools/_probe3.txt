@@ -1,2 +1,0 @@
-java-like: A\nB
-real-line

@@ -1,0 +1,251 @@
+package com.lawbook.android;
+
+import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.util.Log;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 离线法规库。首次启动时把 assets/laws.db 复制到应用私有目录，之后只读打开。
+ */
+public class LawDb {
+    private static final String TAG = "LawDb";
+    private static final String DB_NAME = "laws.db";
+    private static LawDb instance;
+
+    private SQLiteDatabase db;
+    private File dbFile;
+    private final Context ctx;
+
+    private LawDb(Context c) {
+        this.ctx = c.getApplicationContext();
+    }
+
+    public static synchronized LawDb get(Context c) {
+        if (instance == null) instance = new LawDb(c);
+        return instance;
+    }
+
+    public File getFile() {
+        return dbFile == null ? new File(ctx.getFilesDir(), DB_NAME) : dbFile;
+    }
+
+    /** 打开数据库；首次启动会复制内置库。务必在子线程调用。 */
+    public synchronized SQLiteDatabase open() {
+        if (db != null && db.isOpen()) return db;
+        dbFile = new File(ctx.getFilesDir(), DB_NAME);
+        if (!dbFile.exists() || dbFile.length() < 1024 * 1024) {
+            copyAsset();
+        }
+        db = SQLiteDatabase.openDatabase(dbFile.getAbsolutePath(), null,
+                SQLiteDatabase.OPEN_READONLY);
+        try {
+            db.execSQL("PRAGMA mmap_size=268435456");
+            db.execSQL("PRAGMA cache_size=-16000");
+        } catch (Exception ignore) {
+        }
+        return db;
+    }
+
+    private void copyAsset() {
+        File tmp = new File(ctx.getFilesDir(), DB_NAME + ".tmp");
+        try {
+            InputStream in = ctx.getAssets().open(DB_NAME);
+            OutputStream out = new FileOutputStream(tmp);
+            byte[] buf = new byte[128 * 1024];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            out.flush();
+            out.close();
+            in.close();
+            if (dbFile.exists()) dbFile.delete();
+            if (!tmp.renameTo(dbFile)) {
+                // rename 失败时退化为流复制
+                copyFile(tmp, dbFile);
+                tmp.delete();
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "copy db failed", e);
+            throw new RuntimeException("内置法规库复制失败：" + e.getMessage(), e);
+        } finally {
+            if (tmp.exists()) tmp.delete();
+        }
+    }
+
+    private static void copyFile(File src, File dst) throws Exception {
+        InputStream in = new java.io.FileInputStream(src);
+        OutputStream out = new FileOutputStream(dst);
+        byte[] buf = new byte[128 * 1024];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        out.close();
+        in.close();
+    }
+
+    public synchronized void close() {
+        if (db != null) {
+            try {
+                db.close();
+            } catch (Exception ignore) {
+            }
+            db = null;
+        }
+    }
+
+    /** 替换为新数据库文件（数据包更新后调用） */
+    public synchronized void replaceWith(File newDb) throws Exception {
+        close();
+        File target = new File(ctx.getFilesDir(), DB_NAME);
+        File bak = new File(ctx.getFilesDir(), DB_NAME + ".bak");
+        if (bak.exists()) bak.delete();
+        if (target.exists() && !target.renameTo(bak)) {
+            copyFile(target, bak);
+            target.delete();
+        }
+        try {
+            copyFile(newDb, target);
+        } catch (Exception e) {
+            if (bak.exists()) {
+                try {
+                    copyFile(bak, target);
+                } catch (Exception ignore) {
+                }
+            }
+            throw e;
+        }
+        File wal = new File(ctx.getFilesDir(), DB_NAME + "-wal");
+        File shm = new File(ctx.getFilesDir(), DB_NAME + "-shm");
+        File journal = new File(ctx.getFilesDir(), DB_NAME + "-journal");
+        if (wal.exists()) wal.delete();
+        if (shm.exists()) shm.delete();
+        if (journal.exists()) journal.delete();
+        if (bak.exists()) bak.delete();
+    }
+
+    private static String escapeLike(String kw) {
+        return kw.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    }
+
+    private String where(String kw, String level, List<String> args) {
+        StringBuilder w = new StringBuilder("1=1");
+        if (level != null && level.length() > 0) {
+            w.append(" AND level=?");
+            args.add(level);
+        }
+        if (kw != null && kw.length() > 0) {
+            w.append(" AND (title LIKE ? ESCAPE '\\\\' OR content LIKE ? ESCAPE '\\\\')");
+            String like = "%" + escapeLike(kw) + "%";
+            args.add(like);
+            args.add(like);
+        }
+        return w.toString();
+    }
+
+    /** 分页查询（不含全文，保证列表流畅） */
+    public List<Law> page(String kw, String level, int offset, int limit) {
+        List<Law> out = new ArrayList<>();
+        try {
+            List<String> args = new ArrayList<>();
+            String w = where(kw, level, args);
+            String order;
+            if (kw != null && kw.length() > 0) {
+                order = "CASE WHEN title LIKE ? ESCAPE '\\\\' THEN 0 ELSE 1 END, publish DESC, title";
+                args.add("%" + escapeLike(kw) + "%");
+            } else {
+                order = "publish DESC, title";
+            }
+            args.add(String.valueOf(limit));
+            args.add(String.valueOf(offset));
+            Cursor c = open().rawQuery(
+                    "SELECT _id,title,level,category,publish,effective,status FROM laws WHERE "
+                            + w + " ORDER BY " + order + " LIMIT ? OFFSET ?",
+                    args.toArray(new String[0]));
+            while (c.moveToNext()) {
+                Law l = new Law();
+                l.id = c.getLong(0);
+                l.title = nvl(c.getString(1));
+                l.level = nvl(c.getString(2));
+                l.category = nvl(c.getString(3));
+                l.publish = nvl(c.getString(4));
+                l.effective = nvl(c.getString(5));
+                l.status = nvl(c.getString(6));
+                out.add(l);
+            }
+            c.close();
+        } catch (Exception e) {
+            Log.e(TAG, "page failed", e);
+        }
+        return out;
+    }
+
+    public int count(String kw, String level) {
+        try {
+            List<String> args = new ArrayList<>();
+            String w = where(kw, level, args);
+            Cursor c = open().rawQuery("SELECT COUNT(*) FROM laws WHERE " + w,
+                    args.toArray(new String[0]));
+            int n = c.moveToFirst() ? c.getInt(0) : 0;
+            c.close();
+            return n;
+        } catch (Exception e) {
+            Log.e(TAG, "count failed", e);
+            return 0;
+        }
+    }
+
+    public Law byId(long id) {
+        Cursor c = null;
+        try {
+            c = open().rawQuery("SELECT _id,title,level,category,publish,effective,status,content FROM laws WHERE _id=?",
+                    new String[]{String.valueOf(id)});
+            if (c.moveToFirst()) {
+                Law l = new Law();
+                l.id = c.getLong(0);
+                l.title = nvl(c.getString(1));
+                l.level = nvl(c.getString(2));
+                l.category = nvl(c.getString(3));
+                l.publish = nvl(c.getString(4));
+                l.effective = nvl(c.getString(5));
+                l.status = nvl(c.getString(6));
+                l.content = nvl(c.getString(7));
+                return l;
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "byId failed", e);
+        } finally {
+            if (c != null) c.close();
+        }
+        return null;
+    }
+
+    public String meta(String key, String def) {
+        Cursor c = null;
+        try {
+            c = open().rawQuery("SELECT v FROM meta WHERE k=?", new String[]{key});
+            if (c.moveToFirst()) return c.getString(0);
+        } catch (Exception ignore) {
+        } finally {
+            if (c != null) c.close();
+        }
+        return def;
+    }
+
+    public int total() {
+        try {
+            return Integer.parseInt(meta("count", "0"));
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private static String nvl(String s) {
+        return s == null ? "" : s;
+    }
+}

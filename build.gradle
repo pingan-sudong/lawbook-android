@@ -1,0 +1,18 @@
+// 说明：命令行构建请直接用 ./build.sh（无需 Gradle）。
+// 用 Android Studio 打开时使用本文件；AGP 7.4.2 支持 manifest 中的 package 属性。
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:7.4.2'
+    }
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}

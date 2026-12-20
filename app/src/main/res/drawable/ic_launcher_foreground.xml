@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 米色圆形底 -->
+    <path
+        android:fillColor="#F7F0E1"
+        android:pathData="M54,27a27,27 0,1,0,0.1,0Z" />
+    <!-- 红色描边圆环 -->
+    <path
+        android:strokeColor="@color/primary"
+        android:strokeWidth="2.5"
+        android:fillColor="#00000000"
+        android:pathData="M54,27a27,27 0,1,0,0.1,0Z" />
+    <!-- 中央“法”字简化笔意：横、撇、竖、捺的几何示意 -->
+    <path
+        android:fillColor="@color/primary"
+        android:pathData="M40,40h28v4h-28z M51,34h6v34h-6z M38,48h32v4h-32z M43,56l5,-2 8,14 -5,2z M65,54l5,3 -9,13 -5,-3z" />
+</vector>

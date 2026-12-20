@@ -7,9 +7,9 @@ SDK="${ANDROID_SDK_ROOT:-$HOME/android-sdk}"
 BT="$SDK/build-tools/34.0.0"
 AJ="$SDK/platforms/android-34/android.jar"
 OUT="build_tmp"
-NAME="中国法律手册-v1.0.0.apk"
+NAME="lawbook-android-v1.0.0.apk"
 
-rm -rf "$OUT"
+rm -rf "OUT"
 mkdir -p "$OUT/classes" "$OUT/dex" keystore
 
 echo "[1/6] 编译资源"

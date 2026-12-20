@@ -2,6 +2,6 @@
   "versionCode": 1,
   "versionName": "1.0.0",
   "changelog": "示例清单：发布新版本时把 versionCode 改成比当前更大的数字，并填写新的 APK 直链。",
-  "apkUrl": "https://github.com/pingan-sudong/lawbook-android/releases/download/v1.0.0/中国法律手册-v1.0.0.apk",
+  "apkUrl": "https://github.com/pingan-sudong/lawbook-android/releases/download/v1.0.0/lawbook-android-v1.0.0.apk",
   "force": false
 }

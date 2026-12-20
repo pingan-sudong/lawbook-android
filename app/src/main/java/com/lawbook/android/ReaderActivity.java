@@ -1,0 +1,173 @@
+package com.lawbook.android;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.ProgressDialog;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.View;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** 阅读页：字号调节、分页浏览、导出 Markdown / PDF */
+public class ReaderActivity extends Activity {
+
+    private static final int PAGE_BUDGET = 900;
+    private static final char LF = (char) 10;
+
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private Law law;
+    private MarkdownUtil.Doc doc;
+    private List<List<MarkdownUtil.Block>> pages = new ArrayList<>();
+    private int pageIndex = 0;
+    private int fontSp = 17;
+
+    private TextView tvTitle, tvMeta, tvBody, tvPage, btnPrev, btnNext;
+    private ScrollView scroll;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_reader);
+
+        long id = getIntent().getLongExtra("id", 0);
+        tvTitle = findViewById(R.id.tvTitle);
+        tvMeta = findViewById(R.id.tvMeta);
+        tvBody = findViewById(R.id.tvBody);
+        tvPage = findViewById(R.id.tvPage);
+        btnPrev = findViewById(R.id.btnPrevPage);
+        btnNext = findViewById(R.id.btnNextPage);
+        scroll = findViewById(R.id.scroll);
+
+        try {
+            fontSp = Integer.parseInt(App.pref(App.KEY_FONT, "17"));
+        } catch (Exception e) {
+            fontSp = 17;
+        }
+        tvBody.setTextSize(fontSp);
+
+        findViewById(R.id.btnBack).setOnClickListener(v -> finish());
+        findViewById(R.id.btnFontMinus).setOnClickListener(v -> changeFont(-1));
+        findViewById(R.id.btnFontPlus).setOnClickListener(v -> changeFont(1));
+        findViewById(R.id.btnDownload).setOnClickListener(v -> showDownloadDialog());
+        btnPrev.setOnClickListener(v -> turnPage(-1));
+        btnNext.setOnClickListener(v -> turnPage(1));
+
+        new Thread(() -> {
+            final Law l = LawDb.get(this).byId(id);
+            ui.post(() -> bind(l));
+        }).start();
+    }
+
+    private void bind(Law l) {
+        if (l == null) {
+            Toast.makeText(this, "未找到该法规", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
+        law = l;
+        tvTitle.setText(l.title);
+        StringBuilder m = new StringBuilder(l.level);
+        if (l.category.length() > 0 && !l.category.equals(l.level)) m.append(" · ").append(l.category);
+        if (l.publish.length() > 0) m.append(" · 公布 ").append(l.publish);
+        if (l.effective.length() > 0) m.append(" · 施行 ").append(l.effective);
+        if (l.status.length() > 0) m.append(" · ").append(l.status);
+        tvMeta.setText(m.toString());
+
+        doc = MarkdownUtil.parse(l.content);
+        pages = doc.paginate(PAGE_BUDGET);
+        int saved = 0;
+        try {
+            saved = Integer.parseInt(App.pref("pos_" + l.id, "0"));
+        } catch (Exception ignore) {
+        }
+        pageIndex = Math.min(Math.max(0, saved), pages.size() - 1);
+        renderPage();
+    }
+
+    private void changeFont(int delta) {
+        fontSp = Math.max(13, Math.min(30, fontSp + delta));
+        App.setPref(App.KEY_FONT, String.valueOf(fontSp));
+        tvBody.setTextSize(fontSp);
+        renderPage();
+    }
+
+    private void turnPage(int delta) {
+        int n = pageIndex + delta;
+        if (n < 0 || n >= pages.size()) return;
+        pageIndex = n;
+        renderPage();
+        scroll.scrollTo(0, 0);
+    }
+
+    private void renderPage() {
+        if (pages.isEmpty()) return;
+        if (pageIndex >= pages.size()) pageIndex = pages.size() - 1;
+        List<MarkdownUtil.Block> page = pages.get(pageIndex);
+        tvBody.setText(MarkdownUtil.render(page, fontSp));
+        tvPage.setText("第 " + (pageIndex + 1) + " / " + pages.size() + " 页");
+        btnPrev.setAlpha(pageIndex > 0 ? 1f : 0.35f);
+        btnNext.setAlpha(pageIndex < pages.size() - 1 ? 1f : 0.35f);
+        if (law != null) App.setPref("pos_" + law.id, String.valueOf(pageIndex));
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (law != null) App.setPref("pos_" + law.id, String.valueOf(pageIndex));
+    }
+
+    private void showDownloadDialog() {
+        if (law == null) return;
+        new AlertDialog.Builder(this)
+                .setTitle("下载全文")
+                .setItems(new String[]{"Markdown（.md）", "PDF（.pdf）"}, (d, which) -> export(which == 0))
+                .show();
+    }
+
+    private void export(final boolean md) {
+        final ProgressDialog pd = new ProgressDialog(this);
+        pd.setMessage(md ? "正在生成 Markdown…" : "正在生成 PDF，请稍候…");
+        pd.setCancelable(false);
+        pd.show();
+        new Thread(() -> {
+            try {
+                final Exporter.Result r = md ? Exporter.exportMarkdown(this, law)
+                        : Exporter.exportPdf(this, law);
+                ui.post(() -> {
+                    pd.dismiss();
+                    new AlertDialog.Builder(this)
+                            .setTitle("下载完成")
+                            .setMessage("已保存到：" + LF + r.path)
+                            .setPositiveButton("打开", (d, w) -> openFile(r))
+                            .setNegativeButton("关闭", null)
+                            .show();
+                });
+            } catch (final Exception e) {
+                ui.post(() -> {
+                    pd.dismiss();
+                    Toast.makeText(this, "导出失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
+            }
+        }).start();
+    }
+
+    private void openFile(Exporter.Result r) {
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            String mime = r.name.endsWith(".pdf") ? "application/pdf" : "text/markdown";
+            i.setDataAndType(r.uri, mime);
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Exception e) {
+            Toast.makeText(this, "没有可打开该文件的应用，请到文件管理器查看", Toast.LENGTH_LONG).show();
+        }
+    }
+}

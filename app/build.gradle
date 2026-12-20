@@ -1,0 +1,60 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.lawbook.android'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.lawbook.android"
+        minSdk 23
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    // 签名配置：优先读取根目录 keystore.properties（不入库）；
+    // 若密钥文件不存在，则 release 包回退为调试签名，便于克隆后直接构建。
+    def ksProps = new Properties()
+    def ksPropsFile = rootProject.file("keystore.properties")
+    if (ksPropsFile.exists()) {
+        ksProps.load(new FileInputStream(ksPropsFile))
+    }
+    def ksFile = rootProject.file("keystore/lawbook.jks")
+    if (ksFile.exists()) {
+        signingConfigs {
+            release {
+                storeFile ksFile
+                storePassword ksProps.getProperty("storePassword", "lawbook2026")
+                keyAlias ksProps.getProperty("keyAlias", "lawbook")
+                keyPassword ksProps.getProperty("keyPassword", "lawbook2026")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (ksFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.11.1'
+}

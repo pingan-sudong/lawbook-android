@@ -35,11 +35,17 @@ def core(s: str) -> str:
 
 
 def year_ok(num: str, publish: str, gap: int = 2) -> bool:
+    """文号年份与公布年份比对。
+    镜像日期 ≤2019 视为较可信的原件日期，执行相差 ≤gap 护栏（拦下修订号套原件）；
+    ≥2020 多为快照/现行日期，不据此判误配，直接放行。缺日期放行。"""
     yn = re.search(r"(\d{4})", num or "")
     yp = re.search(r"(\d{4})", publish or "")
     if not yn or not yp:
         return True
-    return abs(int(yn.group(1)) - int(yp.group(1))) <= gap
+    pyear = int(yp.group(1))
+    if pyear > 2019:
+        return True
+    return abs(int(yn.group(1)) - pyear) <= gap
 
 
 def main():

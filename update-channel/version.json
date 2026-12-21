@@ -1,11 +1,11 @@
 {
-  "versionCode": 11,
-  "versionName": "1.0.10",
-  "changelog": "1. 新增后台静默数据包更新：启动后在后台检查数据清单，有新版本自动下载、校验并整库替换，无需手动确认（默认仅 Wi-Fi/免流量环境下载）；2. 按最高人民法院官网栏目标题精确匹配，回填司法解释法释号，仅补空缺、不覆盖已有值；3. 延续上一版：机关/文号规则回填、图标安全区居中、Markdown/PDF 导出、本地数据包导入。",
-  "apkUrl": "https://github.com/pingan-sudong/lawbook-android/releases/download/v1.0.10/lawbook-android-v1.0.10.apk",
+  "versionCode": 12,
+  "versionName": "1.0.11",
+  "changelog": "1. 优化司法解释法释号回填：区分原件与修订件，镜像旧日期（≤2019）执行年份护栏，拦下修订号误套原件；原件发布页按官网文号回填；2. 延续后台静默数据包更新、机关/文号规则回填、Markdown/PDF 导出、本地导入。",
+  "apkUrl": "https://github.com/pingan-sudong/lawbook-android/releases/download/v1.0.11/lawbook-android-v1.0.11.apk",
   "dataVersion": "2026-12-21",
-  "dataUrl": "https://github.com/pingan-sudong/lawbook-android/releases/download/v1.0.10/lawbook-data-full-v1.0.10.zip",
-  "dataSha256": "f239ff8926cb7513b0cc0d70a542533d1d25e883ca4e8d4d76e61b67b5a21ba8",
+  "dataUrl": "https://github.com/pingan-sudong/lawbook-android/releases/download/v1.0.11/lawbook-data-full-v1.0.11.zip",
+  "dataSha256": "e764f204a7ee95910b7114cfd9a6388e706d88ebf75b941fcdf5d00184293b0c",
   "dataCount": 36390,
   "force": false
 }

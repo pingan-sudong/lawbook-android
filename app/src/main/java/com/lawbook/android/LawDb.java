@@ -168,7 +168,7 @@ public class LawDb {
             args.add(String.valueOf(limit));
             args.add(String.valueOf(offset));
             Cursor c = open().rawQuery(
-                    "SELECT _id,title,level,category,publish,effective,status FROM laws WHERE "
+                    "SELECT _id,title,level,category,office,doc_number,publish,effective,abolish_date,status,note FROM laws WHERE "
                             + w + " ORDER BY " + order + " LIMIT ? OFFSET ?",
                     args.toArray(new String[0]));
             while (c.moveToNext()) {
@@ -177,10 +177,14 @@ public class LawDb {
                 l.title = nvl(c.getString(1));
                 l.level = nvl(c.getString(2));
                 l.category = nvl(c.getString(3));
-                l.publish = nvl(c.getString(4));
-                l.effective = nvl(c.getString(5));
-                l.status = nvl(c.getString(6));
-                out.add(l);
+                l.office = nvl(c.getString(4));
+                l.docNumber = nvl(c.getString(5));
+                l.publish = nvl(c.getString(6));
+                l.effective = nvl(c.getString(7));
+                l.abolishDate = nvl(c.getString(8));
+                l.status = nvl(c.getString(9));
+                l.note = nvl(c.getString(10));
+                out.add(StatusHelper.normalize(l));
             }
             c.close();
         } catch (Exception e) {
@@ -207,7 +211,7 @@ public class LawDb {
     public Law byId(long id) {
         Cursor c = null;
         try {
-            c = open().rawQuery("SELECT _id,title,level,category,publish,effective,status,content FROM laws WHERE _id=?",
+            c = open().rawQuery("SELECT _id,title,level,category,office,doc_number,publish,effective,abolish_date,status,note,content FROM laws WHERE _id=?",
                     new String[]{String.valueOf(id)});
             if (c.moveToFirst()) {
                 Law l = new Law();
@@ -215,11 +219,15 @@ public class LawDb {
                 l.title = nvl(c.getString(1));
                 l.level = nvl(c.getString(2));
                 l.category = nvl(c.getString(3));
-                l.publish = nvl(c.getString(4));
-                l.effective = nvl(c.getString(5));
-                l.status = nvl(c.getString(6));
-                l.content = nvl(c.getString(7));
-                return l;
+                l.office = nvl(c.getString(4));
+                l.docNumber = nvl(c.getString(5));
+                l.publish = nvl(c.getString(6));
+                l.effective = nvl(c.getString(7));
+                l.abolishDate = nvl(c.getString(8));
+                l.status = nvl(c.getString(9));
+                l.note = nvl(c.getString(10));
+                l.content = nvl(c.getString(11));
+                return StatusHelper.normalize(l);
             }
         } catch (Exception e) {
             Log.e(TAG, "byId failed", e);
@@ -246,6 +254,71 @@ public class LawDb {
             return Integer.parseInt(meta("count", "0"));
         } catch (Exception e) {
             return 0;
+        }
+    }
+
+    /** 读取全量法规元信息（校准用，不含正文）。 */
+    public List<Law> allForCalibration() {
+        List<Law> out = new ArrayList<>();
+        Cursor c = null;
+        try {
+            c = open().rawQuery(
+                    "SELECT _id,title,level,category,office,doc_number,publish,effective,abolish_date,status,note FROM laws", null);
+            while (c.moveToNext()) {
+                Law l = new Law();
+                l.id = c.getLong(0);
+                l.title = nvl(c.getString(1));
+                l.level = nvl(c.getString(2));
+                l.category = nvl(c.getString(3));
+                l.office = nvl(c.getString(4));
+                l.docNumber = nvl(c.getString(5));
+                l.publish = nvl(c.getString(6));
+                l.effective = nvl(c.getString(7));
+                l.abolishDate = nvl(c.getString(8));
+                l.status = nvl(c.getString(9));
+                l.note = nvl(c.getString(10));
+                out.add(StatusHelper.normalize(l));
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "allForCalibration failed", e);
+        } finally {
+            if (c != null) c.close();
+        }
+        return out;
+    }
+
+    /** 校准回写：更新单条法规的日期、机关、状态、备注。 */
+    public synchronized void applyCalibration(Law l) {
+        SQLiteDatabase writable = null;
+        try {
+            // open() 以只读打开；用可写方式重新打开私有库副本进行更新。
+            File f = getFile();
+            writable = SQLiteDatabase.openDatabase(f.getAbsolutePath(), null,
+                    SQLiteDatabase.OPEN_READWRITE);
+            writable.execSQL(
+                    "UPDATE laws SET office=?, doc_number=?, publish=?, effective=?, abolish_date=?, status=?, note=? WHERE _id=?",
+                    new Object[]{l.office, l.docNumber, l.publish, l.effective,
+                            l.abolishDate, l.status, l.note, l.id});
+        } catch (Exception e) {
+            Log.e(TAG, "applyCalibration failed", e);
+        } finally {
+            if (writable != null) try { writable.close(); } catch (Exception ignore) {}
+        }
+    }
+
+    /** 写入 meta 键值（校准日期等）。 */
+    public synchronized void setMeta(String key, String value) {
+        SQLiteDatabase writable = null;
+        try {
+            File f = getFile();
+            writable = SQLiteDatabase.openDatabase(f.getAbsolutePath(), null,
+                    SQLiteDatabase.OPEN_READWRITE);
+            writable.execSQL("INSERT OR REPLACE INTO meta(k,v) VALUES(?,?)",
+                    new Object[]{key, value});
+        } catch (Exception e) {
+            Log.e(TAG, "setMeta failed", e);
+        } finally {
+            if (writable != null) try { writable.close(); } catch (Exception ignore) {}
         }
     }
 

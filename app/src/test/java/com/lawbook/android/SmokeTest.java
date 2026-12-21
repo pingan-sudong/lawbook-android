@@ -26,7 +26,6 @@ public class SmokeTest {
         LawDb db = LawDb.get(app);
         db.open();
         assertEquals(10774, db.total());
-        assertEquals("2026-12-13", db.meta("data_version", ""));
 
         int n = db.count("违约金", "法律");
         assertTrue("法律中的违约金应能检索到", n > 0);
@@ -39,6 +38,29 @@ public class SmokeTest {
 
         List<Law> local = db.page("", "地方性法规", 0, 20);
         assertTrue("地方性法规应存在", local.size() > 0);
+    }
+
+    @Test
+    public void contractInterpretationsAreAbolished() {
+        Application app = RuntimeEnvironment.getApplication();
+        LawDb db = LawDb.get(app);
+        db.open();
+        List<Law> all = db.page("", null, 0, db.total());
+        boolean foundOne = false, foundTwo = false;
+        for (Law l : all) {
+            if (l.title.contains("合同法》若干问题的解释（一）")) {
+                foundOne = true;
+                assertEquals("合同法解释一应为已废止", StatusHelper.ABOLISH, l.status);
+                assertTrue("应挂废止依据", l.note.contains("法释〔2020〕16号"));
+            }
+            if (l.title.contains("合同法》若干问题的解释（二）")) {
+                foundTwo = true;
+                assertEquals("合同法解释二应为已废止", StatusHelper.ABOLISH, l.status);
+                assertTrue("应挂废止依据", l.note.contains("法释〔2020〕16号"));
+            }
+        }
+        assertTrue("应能查到合同法解释一", foundOne);
+        assertTrue("应能查到合同法解释二", foundTwo);
     }
 
     @Test

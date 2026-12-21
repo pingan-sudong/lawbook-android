@@ -9,4 +9,14 @@
     <color name="line">#E5E7EB</color>
     <color name="chip_bg">#EDEFF3</color>
     <color name="accent_light">#F7E7E4</color>
+    <color name="status_ok">#1E8E5A</color>
+    <color name="status_ok_bg">#E6F4EC</color>
+    <color name="status_abolish">#C0392B</color>
+    <color name="status_abolish_bg">#FBEAE8</color>
+    <color name="status_pending">#B8860B</color>
+    <color name="status_pending_bg">#FBF3DF</color>
+    <color name="status_partial">#D97706</color>
+    <color name="status_partial_bg">#FDF0E0</color>
+    <color name="nav_selected">#8C1C13</color>
+    <color name="nav_normal">#6B7280</color>
 </resources>

@@ -19,6 +19,56 @@ import sqlite3
 import sys
 
 
+# 内置兜底废止清单：标题片段 -> (废止依据, 废止日期)。
+# 仅用于源数据效力标注缺失/滞后时的安全修正，正式效力以主管机关公布为准。
+ABOLISH_FALLBACK = {
+    "合同法》若干问题的解释（一）": (
+        "法释〔2020〕16号《最高人民法院关于废止部分司法解释及相关规范性文件的决定》",
+        "2021-01-01"),
+    "合同法》若干问题的解释（二）": (
+        "法释〔2020〕16号《最高人民法院关于废止部分司法解释及相关规范性文件的决定》",
+        "2021-01-01"),
+}
+
+
+def parse_head_office_number(level, title, content):
+    """从正文头部解析发文文号与发布机关。"""
+    head = content.split("<!-- INFO END -->")[0] if "<!-- INFO END -->" in content else content[:300]
+    doc_no = ""
+    m = re.search(r"([\u4e00-\u9fa5]{1,12}[发发释字]?[字]?[〔（(]\d{4}[）)〕]\s*\d+\s*号)", head)
+    if m:
+        doc_no = m.group(1).strip()
+    office = ""
+    ministries = ["最高人民法院", "最高人民检察院", "国务院", "全国人民代表大会常务委员会",
+                  "全国人民代表大会", "公安部", "财政部", "司法部", "教育部", "民政部",
+                  "交通运输部", "农业农村部", "商务部", "文化和旅游部", "生态环境部",
+                  "自然资源部", "水利部", "工业和信息化部", "人力资源和社会保障部",
+                  "住房和城乡建设部", "国家市场监督管理总局", "应急管理部", "中国人民银行",
+                  "海关总署", "国家税务总局", "中国证券监督管理委员会", "国家广播电视总局"]
+    if level == "地方性法规":
+        lines = [l.strip() for l in head.splitlines() if l.strip() and not l.strip().startswith("#")]
+        pass_line = next((l for l in lines if "通过" in l or "审议" in l), "")
+        cm = re.match(r"^([\u4e00-\u9fa5]{2,7}市)", title or "")
+        pm = re.search(r"([\u4e00-\u9fa5]{2,7}市)", pass_line)
+        if pm:
+            office = pm.group(1) + "人民代表大会常务委员会"
+        elif cm:
+            office = cm.group(1) + "人民代表大会常务委员会"
+        else:
+            mm = re.search(r"([\u4e00-\u9fa5]{2,7}省|[\u4e00-\u9fa5]{2,5}自治区|北京|上海|天津|重庆)", pass_line or head)
+            if mm:
+                office = mm.group(1) + "人民代表大会常务委员会"
+    else:
+        for line in head.splitlines():
+            for o in ministries:
+                if o in line:
+                    office = o
+                    break
+            if office:
+                break
+    return doc_no, office
+
+
 def find_md(root, folder, name, pub):
     cands = []
     if pub:
@@ -50,13 +100,25 @@ def insert_rows(out, db_path, root, level_override=None, category_override=None,
         if m:
             title = m.group(1).strip()
         status = "现行有效" if (not vto or vto == "2099-12-31") else "已废止"
+        # 未来生效：施行日期晚于今天标“尚未施行”
+        today = datetime.date.today().isoformat()
+        if status == "现行有效" and vin and vin > today:
+            status = "尚未施行"
+        doc_no, office = parse_head_office_number(level, name, txt)
+        abolish_date = ""
+        note = ""
+        for frag, (fb_note, fb_date) in ABOLISH_FALLBACK.items():
+            if frag in name:
+                status = "已废止"
+                abolish_date = fb_date
+                note = fb_note
         raw_id = id_prefix + str(lid)
         _id = int(hashlib.md5(raw_id.encode("utf-8")).hexdigest()[:12], 16)
         out.execute(
-            "INSERT OR REPLACE INTO laws(_id,title,level,category,office,publish,effective,status,content) "
-            "VALUES(?,?,?,?,?,?,?,?,?)",
-            (_id, title, level_override or level, category_override or cname, "",
-             pub or "", vin or "", status, txt))
+            "INSERT OR REPLACE INTO laws(_id,title,level,category,office,doc_number,publish,effective,abolish_date,status,note,content) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            (_id, title, level_override or level, category_override or cname, office,
+             doc_no, pub or "", vin or "", abolish_date, status, note, txt))
         ok += 1
     src.close()
     return ok, skipped
@@ -85,9 +147,12 @@ def main():
         level TEXT NOT NULL,
         category TEXT,
         office TEXT,
+        doc_number TEXT,
         publish TEXT,
         effective TEXT,
+        abolish_date TEXT,
         status TEXT,
+        note TEXT,
         content TEXT NOT NULL)""")
     out.execute("CREATE TABLE meta(k TEXT PRIMARY KEY, v TEXT)")
     out.execute("CREATE INDEX idx_title ON laws(title)")

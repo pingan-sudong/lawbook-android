@@ -56,7 +56,6 @@ public class SettingsActivity extends Activity {
 
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
         findViewById(R.id.btnCheckUpdate).setOnClickListener(v -> checkAppUpdate());
-        findViewById(R.id.btnOfficial).setOnClickListener(v -> checkOfficial());
         findViewById(R.id.btnDataPack).setOnClickListener(v -> downloadDataPack());
         findViewById(R.id.btnSave).setOnClickListener(v -> save());
         findViewById(R.id.btnWebsite).setOnClickListener(v -> openUrl("https://flk.npc.gov.cn/"));
@@ -142,48 +141,6 @@ public class SettingsActivity extends Activity {
         }
     }
 
-    private void checkOfficial() {
-        final ProgressDialog pd = showProgress("正在连接国家法律法规数据库…");
-        final String since = LawDb.get(this).meta("data_version", "2026-01-01");
-        new Thread(() -> {
-            try {
-                final UpdateManager.OfficialResult r = UpdateManager.checkOfficial(since);
-                ui.post(() -> {
-                    pd.dismiss();
-                    if (r.total == 0) {
-                        Toast.makeText(this, "自 " + since + " 以来官网暂无新公布法规", Toast.LENGTH_LONG).show();
-                        return;
-                    }
-                    StringBuilder sb = new StringBuilder();
-                    sb.append("自 ").append(since).append(" 以来，官网共新增/更新 ").append(r.total).append(" 部。").append(LF).append(LF);
-                    int n = Math.min(r.list.size(), 12);
-                    for (int i = 0; i < n; i++) {
-                        UpdateManager.OfficialLaw l = r.list.get(i);
-                        sb.append("· ").append(l.title).append("（").append(l.publish).append("）").append(LF);
-                    }
-                    if (r.total > n) sb.append("……").append(LF);
-                    sb.append(LF).append("提示：官网未开放全文批量接口，离线库通过数据包更新；可点“打开官网”查看原文。");
-                    new AlertDialog.Builder(this)
-                            .setTitle("官网法规更新")
-                            .setMessage(sb.toString())
-                            .setPositiveButton("打开官网", (d, w) -> openUrl("https://flk.npc.gov.cn/"))
-                            .setNeutralButton("查看首条", (d, w) -> {
-                                if (!r.list.isEmpty())
-                                    openUrl("https://flk.npc.gov.cn/detail?bbbs=" + r.list.get(0).id
-                                            + "&title=" + Uri.encode(r.list.get(0).title));
-                            })
-                            .setNegativeButton("关闭", null)
-                            .show();
-                });
-            } catch (final Exception e) {
-                ui.post(() -> {
-                    pd.dismiss();
-                    Toast.makeText(this, "连接失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
-                });
-            }
-        }).start();
-    }
-
     private void downloadDataPack() {
         String url = etDataUrl.getText().toString().trim();
         if (url.length() == 0) {
@@ -193,7 +150,7 @@ public class SettingsActivity extends Activity {
         }
         new AlertDialog.Builder(this)
                 .setTitle("更新离线数据")
-                .setMessage("将下载最新法规库并替换本机数据，大小约 30–90MB。" + LF + "更新期间请勿退出应用。")
+                .setMessage("将下载法规库并替换本机数据，包体大小以实际下载为准。" + LF + "更新期间请勿退出应用。")
                 .setPositiveButton("开始更新", (d, w) -> doDownload(url))
                 .setNegativeButton("取消", null)
                 .show();

@@ -22,6 +22,7 @@ app/src/main/assets/*.db
 # 启动图标位图（仓库内提供 XML 矢量图标；位图随 Release APK 附件发布）
 app/src/main/res/mipmap-*/ic_launcher*.png
 icon-1024.png
+icon_preview.png
 
 # 系统与临时文件
 .DS_Store

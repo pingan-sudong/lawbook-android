@@ -8,6 +8,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.TextUtils;
 import android.view.View;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -16,7 +17,7 @@ import android.widget.Toast;
 import java.util.ArrayList;
 import java.util.List;
 
-/** 阅读页：字号调节、分页浏览、导出 Markdown / PDF */
+/** 阅读页：信息卡片 + 字号调节、分页浏览、导出 Markdown / PDF */
 public class ReaderActivity extends Activity {
 
     private static final int PAGE_BUDGET = 900;
@@ -29,7 +30,8 @@ public class ReaderActivity extends Activity {
     private int pageIndex = 0;
     private int fontSp = 17;
 
-    private TextView tvTitle, tvMeta, tvBody, tvPage, btnPrev, btnNext;
+    private TextView tvTitle, tvStatus, tvOffice, tvDocNumber, tvPublish, tvEffective,
+            tvAbolish, tvNote, tvBody, tvPage, btnPrev, btnNext;
     private ScrollView scroll;
 
     @Override
@@ -39,7 +41,13 @@ public class ReaderActivity extends Activity {
 
         long id = getIntent().getLongExtra("id", 0);
         tvTitle = findViewById(R.id.tvTitle);
-        tvMeta = findViewById(R.id.tvMeta);
+        tvStatus = findViewById(R.id.tvStatus);
+        tvOffice = findViewById(R.id.tvOffice);
+        tvDocNumber = findViewById(R.id.tvDocNumber);
+        tvPublish = findViewById(R.id.tvPublish);
+        tvEffective = findViewById(R.id.tvEffective);
+        tvAbolish = findViewById(R.id.tvAbolish);
+        tvNote = findViewById(R.id.tvNote);
         tvBody = findViewById(R.id.tvBody);
         tvPage = findViewById(R.id.tvPage);
         btnPrev = findViewById(R.id.btnPrevPage);
@@ -57,6 +65,7 @@ public class ReaderActivity extends Activity {
         findViewById(R.id.btnFontMinus).setOnClickListener(v -> changeFont(-1));
         findViewById(R.id.btnFontPlus).setOnClickListener(v -> changeFont(1));
         findViewById(R.id.btnDownload).setOnClickListener(v -> showDownloadDialog());
+        findViewById(R.id.btnFeedback).setOnClickListener(v -> showFeedback());
         btnPrev.setOnClickListener(v -> turnPage(-1));
         btnNext.setOnClickListener(v -> turnPage(1));
 
@@ -74,12 +83,28 @@ public class ReaderActivity extends Activity {
         }
         law = l;
         tvTitle.setText(l.title);
-        StringBuilder m = new StringBuilder(l.level);
-        if (l.category.length() > 0 && !l.category.equals(l.level)) m.append(" · ").append(l.category);
-        if (l.publish.length() > 0) m.append(" · 公布 ").append(l.publish);
-        if (l.effective.length() > 0) m.append(" · 施行 ").append(l.effective);
-        if (l.status.length() > 0) m.append(" · ").append(l.status);
-        tvMeta.setText(m.toString());
+        StatusHelper.applyTag(tvStatus, l.status);
+
+        setLine(tvOffice, "发布机关：", l.office);
+        setLine(tvDocNumber, "发文文号：", l.docNumber);
+        setLine(tvPublish, "公布日期：", l.publish);
+        setLine(tvEffective, "施行日期：", l.effective);
+        if (!TextUtils.isEmpty(l.abolishDate)) {
+            tvAbolish.setText("废止日期：" + l.abolishDate);
+            tvAbolish.setVisibility(View.VISIBLE);
+        } else {
+            tvAbolish.setVisibility(View.GONE);
+        }
+
+        if (!TextUtils.isEmpty(l.note)) {
+            tvNote.setText(l.note);
+            tvNote.setVisibility(View.VISIBLE);
+        } else if (StatusHelper.ABOLISH.equals(l.status)) {
+            tvNote.setText("本文件已废止，不得作为现行裁判依据；历史案件适用请以主管机关公布文本为准。");
+            tvNote.setVisibility(View.VISIBLE);
+        } else {
+            tvNote.setVisibility(View.GONE);
+        }
 
         doc = MarkdownUtil.parse(l.content);
         pages = doc.paginate(PAGE_BUDGET);
@@ -90,6 +115,15 @@ public class ReaderActivity extends Activity {
         }
         pageIndex = Math.min(Math.max(0, saved), pages.size() - 1);
         renderPage();
+    }
+
+    private void setLine(TextView tv, String label, String value) {
+        if (TextUtils.isEmpty(value)) {
+            tv.setVisibility(View.GONE);
+        } else {
+            tv.setText(label + value);
+            tv.setVisibility(View.VISIBLE);
+        }
     }
 
     private void changeFont(int delta) {
@@ -124,11 +158,26 @@ public class ReaderActivity extends Activity {
         if (law != null) App.setPref("pos_" + law.id, String.valueOf(pageIndex));
     }
 
+    private void showFeedback() {
+        if (law == null) return;
+        new AlertDialog.Builder(this)
+                .setTitle("纠错反馈")
+                .setMessage("如发现条文缺漏、效力标注有误，请记录以下信息并反馈给开发者：" + LF + LF
+                        + "标题：" + law.title + LF
+                        + "文号：" + (TextUtils.isEmpty(law.docNumber) ? "—" : law.docNumber) + LF
+                        + "发布机关：" + (TextUtils.isEmpty(law.office) ? "—" : law.office) + LF + LF
+                        + "本应用数据以国家法律法规数据库、国家规章库及发布机关公布的正式文本为准。")
+                .setPositiveButton("知道了", null)
+                .show();
+    }
+
     private void showDownloadDialog() {
         if (law == null) return;
         new AlertDialog.Builder(this)
                 .setTitle("下载全文")
                 .setItems(new String[]{"Markdown（.md）", "PDF（.pdf）"}, (d, which) -> export(which == 0))
+                .setCancelable(true)
+                .setNegativeButton("关闭", null)
                 .show();
     }
 
@@ -146,6 +195,7 @@ public class ReaderActivity extends Activity {
                     new AlertDialog.Builder(this)
                             .setTitle("下载完成")
                             .setMessage("已保存到：" + LF + r.path)
+                            .setCancelable(true)
                             .setPositiveButton("打开", (d, w) -> openFile(r))
                             .setNegativeButton("关闭", null)
                             .show();

@@ -25,6 +25,7 @@
                 android:orientation="vertical">
 
                 <TextView
+                    android:id="@+id/tvTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="中国法律手册"
@@ -56,7 +57,9 @@
                 android:textSize="13sp" />
         </LinearLayout>
 
+        <!-- 搜索栏（“全部”“分类”页显示） -->
         <LinearLayout
+            android:id="@+id/searchBar"
             android:layout_width="match_parent"
             android:layout_height="46dp"
             android:layout_marginLeft="16dp"
@@ -100,7 +103,9 @@
                 android:textSize="13sp" />
         </LinearLayout>
 
+        <!-- 分类标签（“分类”页显示） -->
         <HorizontalScrollView
+            android:id="@+id/chipsBar"
             android:layout_width="match_parent"
             android:layout_height="44dp"
             android:layout_marginTop="4dp"
@@ -128,20 +133,60 @@
             android:textColor="@color/muted"
             android:textSize="11.5sp" />
 
-        <ListView
-            android:id="@+id/list"
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1"
-            android:clipToPadding="false"
-            android:divider="@android:color/transparent"
-            android:dividerHeight="8dp"
-            android:paddingLeft="16dp"
-            android:paddingRight="16dp"
-            android:paddingBottom="6dp"
-            android:scrollbars="vertical" />
+            android:layout_weight="1">
 
+            <ListView
+                android:id="@+id/list"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:divider="@android:color/transparent"
+                android:dividerHeight="8dp"
+                android:paddingLeft="16dp"
+                android:paddingRight="16dp"
+                android:paddingBottom="6dp"
+                android:scrollbars="vertical" />
+
+            <!-- 更新页占位内容 -->
+            <LinearLayout
+                android:id="@+id/updatePanel"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:paddingLeft="20dp"
+                android:paddingRight="20dp"
+                android:paddingTop="24dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tvUpdateInfo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/text"
+                    android:textSize="13sp"
+                    android:lineSpacingMultiplier="1.6" />
+
+                <TextView
+                    android:id="@+id/btnCheckApp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_card"
+                    android:gravity="center"
+                    android:paddingLeft="18dp"
+                    android:paddingRight="18dp"
+                    android:text="检查 App 新版本"
+                    android:textColor="@color/text"
+                    android:textSize="13sp" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <!-- 底部分页（仅列表页） -->
         <LinearLayout
+            android:id="@+id/pagerBar"
             android:layout_width="match_parent"
             android:layout_height="54dp"
             android:background="@color/white"
@@ -175,6 +220,122 @@
                 android:text="下一页"
                 android:textColor="@color/text"
                 android:textSize="14sp" />
+        </LinearLayout>
+
+        <!-- 底部多选下载浮动条：勾选任意条目后浮出，一直浮在底部导航之上 -->
+        <LinearLayout
+            android:id="@+id/selectionBar"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:background="@color/white"
+            android:elevation="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="16dp"
+            android:paddingRight="12dp"
+            android:visibility="gone">
+
+            <RadioButton
+                android:id="@+id/cbSelectAll"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:background="@drawable/round_selector_bg"
+                android:button="@null"
+                android:gravity="center"
+                android:padding="0dp" />
+
+            <TextView
+                android:id="@+id/tvAllLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="8dp"
+                android:text="全选"
+                android:textColor="@color/text"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/tvSelectedCount"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginLeft="10dp"
+                android:textColor="@color/muted"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/btnCancelSelect"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:gravity="center"
+                android:paddingLeft="14dp"
+                android:paddingRight="14dp"
+                android:text="取消"
+                android:textColor="@color/text"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/btnStartDownload"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_primary"
+                android:gravity="center"
+                android:paddingLeft="18dp"
+                android:paddingRight="18dp"
+                android:text="下载"
+                android:textColor="@color/white"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- 底部四 Tab 导航 -->
+        <LinearLayout
+            android:id="@+id/bottomNav"
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:background="@color/white"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/navAll"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="全部"
+                android:textColor="@color/nav_selected"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/navCategory"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="分类"
+                android:textColor="@color/nav_normal"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/navDownload"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="下载"
+                android:textColor="@color/nav_normal"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/navUpdate"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="更新"
+                android:textColor="@color/nav_normal"
+                android:textSize="13sp" />
         </LinearLayout>
     </LinearLayout>
 

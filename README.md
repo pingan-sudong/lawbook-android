@@ -3,12 +3,14 @@
 基于开源项目 [LawRefBook（中国法律手册）](https://github.com/RanKKI/LawRefBook) 的数据与产品思路，用 Android 原生 Java 重写的安卓版本。
 
 - 仓库：https://github.com/pingan-sudong/lawbook-android
-- 当前版本：**v1.0.0**（versionCode 1）
-- 安装包：`lawbook-android-v1.0.0.apk`（约 50MB，见 Releases 附件，不随源码入库）
-- 离线数据：**10,774 部**法规，约 **6,286 万字**，含宪法、法律、行政法规、司法解释、部门规章、地方性法规、案例
-- 最低系统：Android 6.0（API 23），目标 Android 14（API 34）
+- 当前版本：**v1.0.6**（versionCode 7）
+- 安装包：`lawbook-android-v1.0.6.apk`（约 54MB，见 Releases 附件，不随源码入库）
+- 全量数据包：`lawbook-data-full-v1.0.6.zip`（36,390 部、约 1.95 亿字，见 Releases 附件）；内置精简库 **10,774 部**、约 **6,286 万字**
+- 最低系统：Android 5.0（API 21），目标 Android 14（API 34）
 
-> 受 GitHub 单文件限制，仓库不含 `laws.db`（约 183MB）与 APK；克隆后用 `tools/build_db.py` 重建法规库，已签名发布包在 Releases 页面下载。
+> 受 GitHub 单文件限制，仓库不含 `laws.db` 与 APK；克隆后用 `tools/build_db.py` 重建法规库，已签名安装包与数据包在 Releases 页面下载，安装步骤见 [`docs/安装使用说明.md`](docs/安装使用说明.md)。
+
+> **v1.0.6 修正说明**：修复自适应图标空前景导致 Android 8+ 只显红底无字的问题；元数据按 lawtext 开源 records.json 离线回填空缺机关/日期；列表卡片改为类型徽标、状态徽标、机关文号、公布/施行日期分行展示；修正数据包更新提示语。App 内不宣称“全部效力已核验”。
 
 ---
 
@@ -33,9 +35,9 @@
 - 保存位置：`下载/中国法律手册/`，完成后可直接打开。
 
 ### 4. 数据更新
-- 「设置 → 法规数据」：
-  - **检查国家法律法规数据库新增法规**：直接调用国家法律法规数据库（flk.npc.gov.cn）官方检索接口，按内置库数据日期起算，列出新公布/更新的法规，可跳官网看原文。
-  - **下载并安装最新离线数据包**：填入 `laws.zip` 或 `laws.db` 直链，App 下载、校验后整库替换，重启后生效。
+- 内置法规为离线快照，无网可查；运行时不直连官方库做检索或校准。
+- 「设置 → 法规数据」：**下载并安装最新离线数据包**，填入 `laws.zip` 或 `laws.db` 直链，App 下载、校验后整库替换，重启后生效。
+- 法规跟随上游开源镜像的更新节奏，下次发版前用 `tools/build_db.py` 重新生成离线库。
 
 ### 5. 版本号与更新推送
 - 「设置 → 版本与更新」显示当前版本号，可手动检查更新。
@@ -46,7 +48,7 @@
 
 ## 二、安装
 
-1. 把 `lawbook-android-v1.0.0.apk` 传到手机安装（需允许“安装未知应用”）。
+1. 把 `lawbook-android-v1.0.6.apk` 传到手机安装（需允许“安装未知应用”）。
 2. 首次启动会把内置法规库解压到应用私有目录：
    - 约 183MB，需要至少 **400MB** 可用空间；
    - 视手机性能耗时数秒，界面会显示“正在准备法规数据”。
@@ -56,10 +58,12 @@
 
 ## 三、数据来源与边界（请先看）
 
-- 离线全文来自开源仓库 [LawRefBook/Laws](https://github.com/LawRefBook/Laws)。该仓库的抓取脚本从**国家法律法规数据库（flk.npc.gov.cn）**和**国家规章库**同步，并整理成 Markdown + SQLite。
-- 国家法律法规数据库新版前端把正文放在 OFD/PDF 在线阅读器中，**未开放公开的全文批量下载接口**（文末 `source` 只有内网签名地址）。因此本 App 采用同源开源镜像做离线全文；在线“检查新增法规”则直接请求官网公开检索接口。
+- **主数据源（全文）**：开源仓库 [LawRefBook/Laws](https://github.com/LawRefBook/Laws)，Markdown 全文 + SQLite，其抓取脚本从国家法律法规数据库、国家规章库同步后整理。
+- **补充元数据镜像**：[lawtext/law-flk-vol1](https://github.com/lawtext/law-flk-vol1) 的 `records.json`（机关、公布/施行日期、状态码），仅在生成离线库时离线比对回填；该仓库 docx 多数 404 缺全文，不取正文。
+- **原生交互参照**：[qfwc258/law-kotlin-app](https://github.com/qfwc258/law-kotlin-app)（Kotlin + Compose），借鉴卡片信息行、收藏/历史、空/错/加载态、按“第 X 条”切分条文等做法。
+- 国家法律法规数据库官网前端是 Vite + Vue 编译后的压缩包，**无开源源码可直接复制**；后端接口带签名，正文放在 OFD/PDF 在线阅读器，未开放公开全文批量接口。因此本 App 采用开源镜像做离线全文，不做运行时直连抓取。
 - 若后续拿到官方数据授权/接口，只需按同样表结构生成 `laws.db`，在设置里填数据包地址即可替换，App 无需改代码。
-- 数据日期：**2026-12-13**。法规以官方公布文本为准，本 App 不构成法律意见。
+- 数据日期：**2026-12-21**。法规以官方公布文本为准，本 App 不构成法律意见。
 
 ---
 
@@ -74,7 +78,7 @@ export ANDROID_SDK_ROOT=$HOME/android-sdk
 ./build.sh
 ```
 
-脚本依次执行：`aapt2 compile/link` → `javac` → `d8` → `zipalign` → `apksigner`，产物为 `lawbook-android-v1.0.0.apk`。
+脚本依次执行：`aapt2 compile/link` → `javac` → `d8` → `zipalign` → `apksigner`，产物为根目录下对应版本号的 `lawbook-android-vX.Y.Z.apk`。
 
 签名密钥：`keystore/lawbook.jks`（**不入库**，已在 `.gitignore` 中排除）
 - alias：`lawbook`
@@ -91,10 +95,12 @@ export ANDROID_SDK_ROOT=$HOME/android-sdk
 ```bash
 git clone --depth 1 https://github.com/LawRefBook/Laws.git
 python3 tools/build_db.py --laws ./Laws --out app/src/main/assets/laws.db
+# 可选：用 lawtext 开源 records.json 离线回填空缺机关/日期（不改动效力状态）
+python3 tools/backfill_metadata.py --db app/src/main/assets/laws.db --records records.json
 ./build.sh
 ```
 
-脚本会把 `DLC/` 下各省地方性法规一起合并，ID 用路径哈希保证唯一。
+脚本会把 `DLC/` 下各省地方性法规一起合并，ID 用路径哈希保证唯一。图标由 `tools/gen_icon.py` 重新生成。
 
 ---
 

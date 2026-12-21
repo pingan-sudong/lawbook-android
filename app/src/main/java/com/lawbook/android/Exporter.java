@@ -32,6 +32,7 @@ public class Exporter {
         public Uri uri;
         public String path;
         public String name;
+        public long size;
     }
 
     public static String safeName(String s) {
@@ -54,19 +55,28 @@ public class Exporter {
     public static String buildMarkdown(Law law) {
         StringBuilder sb = new StringBuilder();
         sb.append("# ").append(law.title).append(LF).append(LF);
+        if (law.office != null && law.office.length() > 0)
+            sb.append("- 发布机关：").append(law.office).append(LF);
+        if (law.docNumber != null && law.docNumber.length() > 0)
+            sb.append("- 发文文号：").append(law.docNumber).append(LF);
         sb.append("- 类别：").append(law.level);
         if (law.category != null && law.category.length() > 0 && !law.category.equals(law.level))
             sb.append("（").append(law.category).append("）");
         sb.append(LF);
         if (law.publish.length() > 0) sb.append("- 公布日期：").append(law.publish).append(LF);
         if (law.effective.length() > 0) sb.append("- 施行日期：").append(law.effective).append(LF);
-        sb.append("- 时效性：").append(law.status).append(LF).append(LF).append("---").append(LF).append(LF);
+        if (law.abolishDate != null && law.abolishDate.length() > 0)
+            sb.append("- 废止日期：").append(law.abolishDate).append(LF);
+        sb.append("- 时效性：").append(law.status).append(LF);
+        if (law.note != null && law.note.length() > 0)
+            sb.append("- 效力备注：").append(law.note).append(LF);
+        sb.append(LF).append("---").append(LF).append(LF);
         String body = law.content;
         body = body.replace("<!-- INFO END -->", "");
         // 去掉重复的一级标题（手工按行处理，避免正则转义）
         body = dropFirstHeading(body);
         sb.append(body.trim()).append(LF).append(LF);
-        sb.append("---").append(LF).append(LF).append("数据来源：国家法律法规数据库（flk.npc.gov.cn）").append(LF);
+        sb.append("---").append(LF).append(LF).append("数据来源：国家法律法规数据库/国家规章库（经 LawRefBook/Laws 开源镜像整理）").append(LF);
         return sb.toString();
     }
 
@@ -154,11 +164,19 @@ public class Exporter {
         canvas.restore();
         y += tl.getHeight() + 6;
         StringBuilder mi = new StringBuilder();
+        if (law.office != null && law.office.length() > 0) mi.append(law.office);
+        if (law.docNumber != null && law.docNumber.length() > 0) {
+            if (mi.length() > 0) mi.append(" · ");
+            mi.append(law.docNumber);
+        }
+        if (mi.length() > 0) mi.append(" · ");
         mi.append(law.level);
         if (law.category != null && law.category.length() > 0 && !law.category.equals(law.level))
             mi.append(" · ").append(law.category);
         if (law.publish.length() > 0) mi.append(" · 公布 ").append(law.publish);
         if (law.effective.length() > 0) mi.append(" · 施行 ").append(law.effective);
+        if (law.abolishDate != null && law.abolishDate.length() > 0)
+            mi.append(" · 废止 ").append(law.abolishDate);
         mi.append(" · ").append(law.status);
         canvas.drawText(mi.toString(), M, y + 10, meta);
         y += 18;
@@ -250,7 +268,7 @@ public class Exporter {
         y += 10;
         canvas.drawLine(M, y, W - M, y, footer);
         y += 14;
-        canvas.drawText("数据来源：国家法律法规数据库 flk.npc.gov.cn", M, y, footer);
+        canvas.drawText("数据来源：国家法律法规数据库/国家规章库（经 LawRefBook/Laws 镜像整理）", M, y, footer);
         drawFooter(canvas, footer, pageNo, W, H);
         doc.finishPage(page);
 
@@ -275,6 +293,7 @@ public class Exporter {
     private static Result saveFile(Context ctx, String name, String mime, File src) throws Exception {
         Result r = new Result();
         r.name = name;
+        r.size = src.length();
         if (Build.VERSION.SDK_INT >= 29) {
             ContentResolver resolver = ctx.getContentResolver();
             ContentValues v = new ContentValues();

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 已选：实心红圆 -->
+    <item android:state_checked="true">
+        <shape android:shape="oval">
+            <solid android:color="@color/primary" />
+            <stroke android:width="1.5dp" android:color="@color/primary" />
+            <size android:width="22dp" android:height="22dp" />
+        </shape>
+    </item>
+    <!-- 未选：空心灰圆 -->
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="#FFFFFF" />
+            <stroke android:width="1.5dp" android:color="#C9CED6" />
+            <size android:width="22dp" android:height="22dp" />
+        </shape>
+    </item>
+</selector>

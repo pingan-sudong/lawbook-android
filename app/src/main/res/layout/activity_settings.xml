@@ -107,17 +107,6 @@
                 android:lineSpacingMultiplier="1.4" />
 
             <TextView
-                android:id="@+id/btnOfficial"
-                android:layout_width="match_parent"
-                android:layout_height="42dp"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_input"
-                android:gravity="center"
-                android:text="检查国家法律法规数据库新增法规"
-                android:textColor="@color/text"
-                android:textSize="13.5sp" />
-
-            <TextView
                 android:id="@+id/btnDataPack"
                 android:layout_width="match_parent"
                 android:layout_height="42dp"
@@ -231,7 +220,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:lineSpacingMultiplier="1.5"
-                android:text="本应用为开源项目 LawRefBook（中国法律手册）的 Android 移植版。\n\n离线数据由 LawRefBook/Laws 开源仓库整理，内容同步自国家法律法规数据库（flk.npc.gov.cn）与国家规章库；在线检查直接调用国家法律法规数据库官方检索接口。\n\n本应用仅提供法规文本查阅，不构成法律意见；以官方公布文本为准。"
+                android:text="本应用为开源项目 LawRefBook（中国法律手册）的 Android 移植版。\n\n离线数据由 LawRefBook/Laws 开源镜像整理，元数据参考 lawtext 开源仓库；内容源头为国家法律法规数据库（flk.npc.gov.cn）与国家规章库。应用运行时不直连官方站点抓取，法规更新通过离线数据包整库替换。\n\n本应用仅提供法规文本查阅，不构成法律意见；以官方公布文本为准。"
                 android:textColor="@color/muted"
                 android:textSize="12sp" />
 

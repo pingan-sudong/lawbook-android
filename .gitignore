@@ -29,3 +29,5 @@ icon_preview.png
 *.tmp
 *.bak
 *.log
+__pycache__/
+.github/workflows/sync-data.yml

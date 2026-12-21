@@ -7,7 +7,7 @@ SDK="${ANDROID_SDK_ROOT:-$HOME/android-sdk}"
 BT="$SDK/build-tools/34.0.0"
 AJ="$SDK/platforms/android-34/android.jar"
 OUT="build_tmp"
-NAME="lawbook-android-v1.0.7.apk"
+NAME="lawbook-android-v1.0.8.apk"
 
 rm -rf "$OUT"
 mkdir -p "$OUT/classes" "$OUT/dex" keystore
@@ -17,7 +17,7 @@ echo "[1/6] 编译资源"
 "$BT/aapt2" link -o "$OUT/base.apk" -I "$AJ" \
   --manifest app/src/main/AndroidManifest.xml \
   --min-sdk-version 21 --target-sdk-version 34 \
-  --version-code 8 --version-name 1.0.7 \
+  --version-code 9 --version-name 1.0.8 \
   --auto-add-overlay --java "$OUT/gen" \
   -A app/src/main/assets \
   "$OUT/res.zip"

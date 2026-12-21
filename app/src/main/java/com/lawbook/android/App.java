@@ -16,7 +16,7 @@ public class App extends Application {
 
     /** 默认离线数据包直链（全量 laws.db，zip 内 laws.db）；留空时用户也可在设置里改 */
     public static final String DEFAULT_DATA_URL =
-            "https://github.com/pingan-sudong/lawbook-android/releases/download/v1.0.6/lawbook-data-full-v1.0.6.zip";
+            "https://github.com/pingan-sudong/lawbook-android/releases/download/v1.0.8/lawbook-data-full-v1.0.8.zip";
 
     private static App instance;
 

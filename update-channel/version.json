@@ -1,7 +1,7 @@
 {
-  "versionCode": 8,
-  "versionName": "1.0.7",
-  "changelog": "1. 导出法规时可选 Markdown（.md）或 PDF（.pdf），默认 Markdown；列表批量导出、详情页导出、缺失重生成均按所选格式导出，并按扩展名正确打开；2. 离线数据包一键在线更新，已内置默认数据包直链，无需手填网址；另提供“选择本地数据包文件”，可从手机存储导入 laws.db / zip；3. 设置页“法规数据”入口前置，按钮与目录说明清晰；4. 数据包安装后自动清理临时文件，导出文件统一保存在「下载/中国法律手册」。",
-  "apkUrl": "https://github.com/pingan-sudong/lawbook-android/releases/download/v1.0.7/lawbook-android-v1.0.7.apk",
+  "versionCode": 9,
+  "versionName": "1.0.8",
+  "changelog": "1. 修复启动图标文字贴边、被裁切的问题，四字收进居中安全区；2. 补全发文机关空缺：行政法规统一标注国务院，部门规章标注制定部门（仅补空缺，不覆盖已有值）；3. 延续上一版：导出可选 Markdown/PDF、数据包一键在线更新与本地导入、导出文件统一保存到「下载/中国法律手册」。",
+  "apkUrl": "https://github.com/pingan-sudong/lawbook-android/releases/download/v1.0.8/lawbook-android-v1.0.8.apk",
   "force": false
 }

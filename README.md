@@ -3,14 +3,14 @@
 基于开源项目 [LawRefBook（中国法律手册）](https://github.com/RanKKI/LawRefBook) 的数据与产品思路，用 Android 原生 Java 重写的安卓版本。
 
 - 仓库：https://github.com/pingan-sudong/lawbook-android
-- 当前版本：**v1.0.7**（versionCode 8）
-- 安装包：`lawbook-android-v1.0.7.apk`（约 54MB，见 Releases 附件，不随源码入库）
-- 全量数据包：`lawbook-data-full-v1.0.6.zip`（36,390 部、约 1.95 亿字，见 Releases 附件，与 v1.0.7 通用）；内置精简库 **10,774 部**、约 **6,286 万字**
+- 当前版本：**v1.0.8**（versionCode 9）
+- 安装包：`lawbook-android-v1.0.8.apk`（约 54MB，见 Releases 附件，不随源码入库）
+- 全量数据包：`lawbook-data-full-v1.0.8.zip`（36,390 部、约 1.95 亿字，见 Releases 附件）；内置精简库 **10,774 部**、约 **6,286 万字**
 - 最低系统：Android 5.0（API 21），目标 Android 14（API 34）
 
 > 受 GitHub 单文件限制，仓库不含 `laws.db` 与 APK；克隆后用 `tools/build_db.py` 重建法规库，已签名安装包与数据包在 Releases 页面下载，安装步骤见 [`docs/安装使用说明.md`](docs/安装使用说明.md)。
 
-> **v1.0.7 修正说明**：导出法规可选 Markdown（.md）/ PDF（.pdf），默认 Markdown；列表批量导出、详情页导出、缺失重生成均按所选格式导出并按扩展名正确打开。离线数据包支持 App 内一键在线更新（内置默认直链，无需手填），并可从手机本地文件导入 `laws.db` / zip；安装后自动清理临时文件，导出文件统一保存在「下载/中国法律手册」。App 内不宣称“全部效力已核验”。
+> **v1.0.8 修正说明**：修复启动图标文字贴边、被裁切的问题，四字收进居中安全区；机关空缺按级别确定性回填（行政法规=国务院，部门规章=制定部门），仅补空缺不覆盖已有值。延续上一版：导出可选 Markdown/PDF、数据包一键在线更新与本地导入、导出文件统一保存在「下载/中国法律手册」。App 内不宣称“全部效力已核验”。
 
 ---
 
@@ -50,7 +50,7 @@
 
 ## 二、安装
 
-1. 把 `lawbook-android-v1.0.7.apk` 传到手机安装（需允许“安装未知应用”）。
+1. 把 `lawbook-android-v1.0.8.apk` 传到手机安装（需允许“安装未知应用”）。
 2. 首次启动会把内置法规库解压到应用私有目录：
    - 约 183MB，需要至少 **400MB** 可用空间；
    - 视手机性能耗时数秒，界面会显示“正在准备法规数据”。

@@ -652,13 +652,37 @@ public class MainActivity extends Activity {
         if (today.equals(App.pref(App.KEY_LAST_CHECK, ""))) return;
         App.setPref(App.KEY_LAST_CHECK, today);
         new Thread(() -> {
+            // 1) APK 版本检查（有新版本再弹提示）
             try {
                 final UpdateManager.AppUpdate u = UpdateManager.checkAppUpdate(this);
                 int current = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
                 if (u != null && u.versionCode > current) ui.post(() -> showUpdateDialog(u));
             } catch (Exception ignore) {
             }
+            // 2) 数据包后台静默更新：有新版本则后台下载、校验、整库替换，不弹确认框
+            try {
+                UpdateManager.DataUpdate du = UpdateManager.silentCheckData(this, null);
+                if (du != null && du.db != null) {
+                    LawDb.get(this).replaceWith(du.db);
+                    LawDb.get(this).open();
+                    App.setPref(App.KEY_DATA_VERSION, du.dataVersion);
+                    String now = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA).format(new Date());
+                    App.setPref(App.KEY_LAST_DATA_UPDATE, now);
+                    ui.post(this::refreshAfterDataUpdate);
+                }
+            } catch (Exception ignore) {
+            }
         }).start();
+    }
+
+    /** 后台数据包替换后刷新副标题与列表。 */
+    private void refreshAfterDataUpdate() {
+        if (!opened) return;
+        String ver = LawDb.get(this).meta("data_version", "");
+        dataVersion = ver;
+        int n = LawDb.get(this).total();
+        tvSubtitle.setText("离线全文 " + fmt(n) + " 部 · 数据 " + ver);
+        loadPage();
     }
 
     @Override

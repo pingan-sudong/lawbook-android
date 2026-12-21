@@ -3,6 +3,8 @@ package com.lawbook.android;
 import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
+import android.net.ConnectivityManager;
+import android.net.NetworkCapabilities;
 
 import org.json.JSONObject;
 
@@ -13,7 +15,7 @@ import java.util.Locale;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
-/** 应用版本更新、官方法规更新检查、离线数据包更新 */
+/** 应用版本更新、离线数据包后台静默更新、本地数据包校验 */
 public class UpdateManager {
 
     public static class AppUpdate {
@@ -22,13 +24,19 @@ public class UpdateManager {
         public String changelog = "";
         public String apkUrl = "";
         public boolean force;
+        // —— 数据包清单字段 ——
+        public String dataVersion = "";
+        public String dataUrl = "";
+        public String dataSha256 = "";
+        public int dataCount = 0;
     }
 
     public static String updateUrl(Context c) {
         return App.pref(App.KEY_UPDATE_URL, App.DEFAULT_UPDATE_URL);
     }
 
-    public static AppUpdate checkAppUpdate(Context c) throws Exception {
+    /** 拉取更新清单 JSON（地址可空格分隔多个，逐个尝试）。 */
+    private static JSONObject fetchManifest(Context c) throws Exception {
         String conf = updateUrl(c);
         Exception last = null;
         java.util.StringTokenizer st = new java.util.StringTokenizer(conf == null ? "" : conf);
@@ -37,20 +45,82 @@ public class UpdateManager {
             if (!u0.startsWith("http")) continue;
             try {
                 String json = NetUtil.get(u0);
-                JSONObject o = new JSONObject(json.trim());
-                AppUpdate u = new AppUpdate();
-                u.versionCode = o.optInt("versionCode", 0);
-                u.versionName = o.optString("versionName", "");
-                u.changelog = o.optString("changelog", "");
-                u.apkUrl = o.optString("apkUrl", "");
-                u.force = o.optBoolean("force", false);
-                if (u.versionCode <= 0 || u.apkUrl.length() == 0) throw new Exception("清单字段不完整");
-                return u;
+                return new JSONObject(json.trim());
             } catch (Exception e) {
                 last = e;
             }
         }
         throw last != null ? last : new Exception("请先在设置中填写更新清单地址");
+    }
+
+    public static AppUpdate checkAppUpdate(Context c) throws Exception {
+        JSONObject o = fetchManifest(c);
+        AppUpdate u = new AppUpdate();
+        u.versionCode = o.optInt("versionCode", 0);
+        u.versionName = o.optString("versionName", "");
+        u.changelog = o.optString("changelog", "");
+        u.apkUrl = o.optString("apkUrl", "");
+        u.force = o.optBoolean("force", false);
+        if (u.versionCode <= 0 || u.apkUrl.length() == 0) throw new Exception("清单字段不完整");
+        return u;
+    }
+
+    /** 当前是否处于 Wi-Fi（或有线）网络；用于仅 Wi-Fi 后台下载判断。 */
+    private static boolean isWifiOrUnmetered(Context c) {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return true;
+            android.net.Network n = cm.getActiveNetwork();
+            if (n == null) return false;
+            NetworkCapabilities cap = cm.getNetworkCapabilities(n);
+            if (cap == null) return false;
+            boolean unmetered = cap.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
+            return cap.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+                    || cap.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+                    || unmetered;
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    /** 后台检查到的数据包更新结果。 */
+    public static class DataUpdate {
+        public File db;
+        public String dataVersion = "";
+    }
+
+    /**
+     * 后台静默检查数据包更新。
+     * @return 需要安装的结果；无需更新或被网络策略跳过时返回 null。
+     * 调用方负责 replaceWith 并回写 KEY_DATA_VERSION。
+     */
+    public static DataUpdate silentCheckData(Context c, NetUtil.Progress p) throws Exception {
+        JSONObject o = fetchManifest(c);
+        String dataVersion = o.optString("dataVersion", "");
+        String dataUrl = o.optString("dataUrl", "");
+        if (dataVersion.length() == 0 || dataUrl.length() == 0) {
+            return null; // 清单未提供数据包，不更新
+        }
+        String saved = App.pref(App.KEY_DATA_VERSION,
+                LawDb.get(c).meta("data_version", ""));
+        if (dataVersion.equals(saved)) {
+            return null; // 已是最新
+        }
+        if (App.prefBool(App.KEY_WIFI_ONLY, true) && !isWifiOrUnmetered(c)) {
+            return null; // 蜂窝网络，跳过后台下载
+        }
+        File db = downloadDataPack(c, dataUrl, p);
+        if (o.optInt("dataCount", 0) > 0) {
+            int n = countRows(db);
+            int expect = o.optInt("dataCount", 0);
+            if (Math.abs(n - expect) * 100 > expect) {
+                throw new Exception("数据包条数异常：" + n + " / 清单 " + expect);
+            }
+        }
+        DataUpdate r = new DataUpdate();
+        r.db = db;
+        r.dataVersion = dataVersion;
+        return r;
     }
 
     /** 下载并校验数据包（支持 .zip 或直接 .db） */
@@ -114,6 +184,19 @@ public class UpdateManager {
         while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
         out.close();
         in.close();
+    }
+
+    private static int countRows(File db) throws Exception {
+        SQLiteDatabase d = null;
+        Cursor c = null;
+        try {
+            d = SQLiteDatabase.openDatabase(db.getAbsolutePath(), null, SQLiteDatabase.OPEN_READONLY);
+            c = d.rawQuery("SELECT COUNT(*) FROM laws", null);
+            return c.moveToFirst() ? c.getInt(0) : 0;
+        } finally {
+            if (c != null) c.close();
+            if (d != null) d.close();
+        }
     }
 
     public static void validate(File db) throws Exception {

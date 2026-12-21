@@ -9,6 +9,12 @@ public class App extends Application {
     public static final String KEY_DATA_URL = "data_url";
     public static final String KEY_AUTO_CHECK = "auto_check";
     public static final String KEY_LAST_CHECK = "last_app_check";
+    /** 本机已安装数据包的版本号（数据清单 dataVersion），用于判断是否需要后台更新 */
+    public static final String KEY_DATA_VERSION = "data_version_saved";
+    /** 上次后台数据更新成功的时间（yyyy-MM-dd HH:mm） */
+    public static final String KEY_LAST_DATA_UPDATE = "last_data_update";
+    /** 仅在 Wi-Fi 下后台下载数据包（默认开启，避免蜂窝流量消耗） */
+    public static final String KEY_WIFI_ONLY = "wifi_only";
 
     /** 默认版本清单地址：与本仓库 update-channel/version.json 对应 */
     public static final String DEFAULT_UPDATE_URL =
@@ -16,7 +22,7 @@ public class App extends Application {
 
     /** 默认离线数据包直链（全量 laws.db，zip 内 laws.db）；留空时用户也可在设置里改 */
     public static final String DEFAULT_DATA_URL =
-            "https://github.com/pingan-sudong/lawbook-android/releases/download/v1.0.9/lawbook-data-full-v1.0.9.zip";
+            "https://github.com/pingan-sudong/lawbook-android/releases/download/v1.0.10/lawbook-data-full-v1.0.10.zip";
 
     private static App instance;
 

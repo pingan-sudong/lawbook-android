@@ -74,6 +74,7 @@ public class SettingsActivity extends Activity {
             final int n = db.total();
             final String ver = db.meta("data_version", "");
             final String chars = db.meta("chars", "0");
+            final String last = App.pref(App.KEY_LAST_DATA_UPDATE, "");
             long c = 0;
             try {
                 c = Long.parseLong(chars);
@@ -82,6 +83,7 @@ public class SettingsActivity extends Activity {
             final long charsFinal = c;
             ui.post(() -> tvDataInfo.setText("内置法规 " + NumberFormat.getIntegerInstance(Locale.CHINA).format(n)
                     + " 部，全文约 " + (charsFinal / 10000) + " 万字" + LF + "数据日期：" + ver
+                    + (last.length() > 0 ? LF + "上次后台数据更新：" + last : "")
                     + LF + "覆盖：宪法、法律、行政法规、司法解释、部门规章、地方性法规、案例"));
         }).start();
     }

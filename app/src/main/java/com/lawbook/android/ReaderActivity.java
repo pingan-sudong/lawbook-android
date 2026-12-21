@@ -174,7 +174,7 @@ public class ReaderActivity extends Activity {
     private void showDownloadDialog() {
         if (law == null) return;
         new AlertDialog.Builder(this)
-                .setTitle("下载全文")
+                .setTitle("导出全文")
                 .setItems(new String[]{"Markdown（.md）", "PDF（.pdf）"}, (d, which) -> export(which == 0))
                 .setCancelable(true)
                 .setNegativeButton("关闭", null)
@@ -193,7 +193,7 @@ public class ReaderActivity extends Activity {
                 ui.post(() -> {
                     pd.dismiss();
                     new AlertDialog.Builder(this)
-                            .setTitle("下载完成")
+                            .setTitle("导出完成")
                             .setMessage("已保存到：" + LF + r.path)
                             .setCancelable(true)
                             .setPositiveButton("打开", (d, w) -> openFile(r))

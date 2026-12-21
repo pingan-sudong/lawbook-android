@@ -3,14 +3,14 @@
 基于开源项目 [LawRefBook（中国法律手册）](https://github.com/RanKKI/LawRefBook) 的数据与产品思路，用 Android 原生 Java 重写的安卓版本。
 
 - 仓库：https://github.com/pingan-sudong/lawbook-android
-- 当前版本：**v1.0.6**（versionCode 7）
-- 安装包：`lawbook-android-v1.0.6.apk`（约 54MB，见 Releases 附件，不随源码入库）
-- 全量数据包：`lawbook-data-full-v1.0.6.zip`（36,390 部、约 1.95 亿字，见 Releases 附件）；内置精简库 **10,774 部**、约 **6,286 万字**
+- 当前版本：**v1.0.7**（versionCode 8）
+- 安装包：`lawbook-android-v1.0.7.apk`（约 54MB，见 Releases 附件，不随源码入库）
+- 全量数据包：`lawbook-data-full-v1.0.6.zip`（36,390 部、约 1.95 亿字，见 Releases 附件，与 v1.0.7 通用）；内置精简库 **10,774 部**、约 **6,286 万字**
 - 最低系统：Android 5.0（API 21），目标 Android 14（API 34）
 
 > 受 GitHub 单文件限制，仓库不含 `laws.db` 与 APK；克隆后用 `tools/build_db.py` 重建法规库，已签名安装包与数据包在 Releases 页面下载，安装步骤见 [`docs/安装使用说明.md`](docs/安装使用说明.md)。
 
-> **v1.0.6 修正说明**：修复自适应图标空前景导致 Android 8+ 只显红底无字的问题；元数据按 lawtext 开源 records.json 离线回填空缺机关/日期；列表卡片改为类型徽标、状态徽标、机关文号、公布/施行日期分行展示；修正数据包更新提示语。App 内不宣称“全部效力已核验”。
+> **v1.0.7 修正说明**：导出法规可选 Markdown（.md）/ PDF（.pdf），默认 Markdown；列表批量导出、详情页导出、缺失重生成均按所选格式导出并按扩展名正确打开。离线数据包支持 App 内一键在线更新（内置默认直链，无需手填），并可从手机本地文件导入 `laws.db` / zip；安装后自动清理临时文件，导出文件统一保存在「下载/中国法律手册」。App 内不宣称“全部效力已核验”。
 
 ---
 
@@ -28,15 +28,17 @@
 - 自动记住每部法规上次读到的页码。
 - 长按可选择、复制条文。
 
-### 3. 下载全文（MD / PDF）
-- 阅读页右上角「下载」，可选：
+### 3. 导出全文（MD / PDF）
+- 阅读页右上角「导出」，可选：
   - **Markdown（.md）**：带标题、类别、公布/施行日期、时效性与正文。
   - **PDF（.pdf）**：A4 排版，自动分页、页脚页码，中文正常显示。
-- 保存位置：`下载/中国法律手册/`，完成后可直接打开。
+- 列表勾选多条后可批量导出；保存位置：`下载/中国法律手册/`，完成后可直接打开，也可在底部「下载」页签再次打开。
 
 ### 4. 数据更新
 - 内置法规为离线快照，无网可查；运行时不直连官方库做检索或校准。
-- 「设置 → 法规数据」：**下载并安装最新离线数据包**，填入 `laws.zip` 或 `laws.db` 直链，App 下载、校验后整库替换，重启后生效。
+- 「设置 → 法规数据」提供两种方式：
+  - **一键在线更新**：已内置默认数据包直链，无需手填地址，点按钮即下载、校验、整库替换。
+  - **本地文件导入**：选择手机里的 `laws.db` 或内含 `laws.db` 的 `.zip` 导入。
 - 法规跟随上游开源镜像的更新节奏，下次发版前用 `tools/build_db.py` 重新生成离线库。
 
 ### 5. 版本号与更新推送
@@ -48,7 +50,7 @@
 
 ## 二、安装
 
-1. 把 `lawbook-android-v1.0.6.apk` 传到手机安装（需允许“安装未知应用”）。
+1. 把 `lawbook-android-v1.0.7.apk` 传到手机安装（需允许“安装未知应用”）。
 2. 首次启动会把内置法规库解压到应用私有目录：
    - 约 183MB，需要至少 **400MB** 可用空间；
    - 视手机性能耗时数秒，界面会显示“正在准备法规数据”。
@@ -106,10 +108,11 @@ python3 tools/backfill_metadata.py --db app/src/main/assets/laws.db --records re
 
 ## 五、发布新版本（更新推送流程）
 
-1. 改版本号（三处保持一致）：
+1. 改版本号（四处保持一致）：
    - `app/src/main/AndroidManifest.xml` 的 `android:versionCode` / `android:versionName`
    - `app/build.gradle` 的 `versionCode` / `versionName`
    - `build.sh` 里的 `--version-code` / `--version-name` 和 `NAME`
+   - `update-channel/version.json` 的 `versionCode` / `versionName`
 2. `./build.sh` 生成新 APK。
 3. 上传 APK 到 GitHub Releases / Gitee / OSS 等，拿到 https 直链。
 4. 修改 `update-channel/version.json`：`versionCode` 递增、`versionName`、`changelog`、`apkUrl`。

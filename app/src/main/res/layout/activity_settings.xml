@@ -110,10 +110,21 @@
                 android:id="@+id/btnDataPack"
                 android:layout_width="match_parent"
                 android:layout_height="42dp"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_primary"
+                android:gravity="center"
+                android:text="在线下载并更新离线数据包"
+                android:textColor="@color/white"
+                android:textSize="13.5sp" />
+
+            <TextView
+                android:id="@+id/btnLocalFile"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/bg_input"
                 android:gravity="center"
-                android:text="下载并安装最新离线数据包"
+                android:text="选择本地数据包文件（laws.db / zip）"
                 android:textColor="@color/text"
                 android:textSize="13.5sp" />
         </LinearLayout>
@@ -160,7 +171,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:text="离线数据包地址（laws.zip 或 laws.db）"
+                android:text="离线数据包地址（已内置默认，一般无需修改；可选 laws.zip / laws.db）"
                 android:textColor="@color/muted"
                 android:textSize="11.5sp" />
 

@@ -3,6 +3,7 @@ package com.lawbook.android;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.ProgressDialog;
+import android.content.ContentResolver;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.net.Uri;
@@ -16,12 +17,19 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.text.NumberFormat;
 import java.util.Locale;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 public class SettingsActivity extends Activity {
 
     private static final char LF = (char) 10;
+    private static final int REQ_LOCAL_PACK = 1001;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private TextView tvVersion, tvDataInfo;
     private EditText etUpdateUrl, etDataUrl;
@@ -51,12 +59,13 @@ public class SettingsActivity extends Activity {
         tvVersion.setText("当前版本 v" + versionName + "（versionCode " + versionCode + "）");
 
         etUpdateUrl.setText(App.pref(App.KEY_UPDATE_URL, App.DEFAULT_UPDATE_URL));
-        etDataUrl.setText(App.pref(App.KEY_DATA_URL, ""));
+        etDataUrl.setText(App.pref(App.KEY_DATA_URL, App.DEFAULT_DATA_URL));
         cbAuto.setChecked(App.prefBool(App.KEY_AUTO_CHECK, true));
 
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
         findViewById(R.id.btnCheckUpdate).setOnClickListener(v -> checkAppUpdate());
         findViewById(R.id.btnDataPack).setOnClickListener(v -> downloadDataPack());
+        findViewById(R.id.btnLocalFile).setOnClickListener(v -> pickLocalFile());
         findViewById(R.id.btnSave).setOnClickListener(v -> save());
         findViewById(R.id.btnWebsite).setOnClickListener(v -> openUrl("https://flk.npc.gov.cn/"));
 
@@ -141,17 +150,18 @@ public class SettingsActivity extends Activity {
         }
     }
 
+    /** 在线下载：已内置默认数据包直链，无需手填；留空时回退默认地址。 */
     private void downloadDataPack() {
         String url = etDataUrl.getText().toString().trim();
-        if (url.length() == 0) {
-            Toast.makeText(this, "请先填写数据包地址（laws.zip 或 laws.db）并保存", Toast.LENGTH_LONG).show();
-            etDataUrl.requestFocus();
-            return;
-        }
+        App.setPref(App.KEY_DATA_URL, url);
+        if (url.length() == 0) url = App.DEFAULT_DATA_URL;
+        final String dlUrl = url;
         new AlertDialog.Builder(this)
                 .setTitle("更新离线数据")
-                .setMessage("将下载法规库并替换本机数据，包体大小以实际下载为准。" + LF + "更新期间请勿退出应用。")
-                .setPositiveButton("开始更新", (d, w) -> doDownload(url))
+                .setMessage("将下载全量法规库并整库替换本机数据（包体约 150MB，以实际下载为准）。" + LF
+                        + "数据包先下载到本机临时目录，安装完成后自动清理；更新后的法规在应用内离线可用。" + LF
+                        + "更新期间请勿退出应用。")
+                .setPositiveButton("开始更新", (d, w) -> doDownload(dlUrl))
                 .setNegativeButton("取消", null)
                 .show();
     }
@@ -172,8 +182,7 @@ public class SettingsActivity extends Activity {
                     }
                 });
                 ui.post(() -> pd.setMessage("正在安装数据…"));
-                LawDb.get(this).replaceWith(db);
-                LawDb.get(this).open();
+                installDb(db);
                 final String ver = LawDb.get(this).meta("data_version", "");
                 final int n = LawDb.get(this).total();
                 ui.post(() -> {
@@ -191,6 +200,143 @@ public class SettingsActivity extends Activity {
                 });
             }
         }).start();
+    }
+
+    // —— 本地数据包导入 ——
+
+    private void pickLocalFile() {
+        Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
+                "application/octet-stream", "application/zip", "application/x-zip-compressed",
+                "application/x-sqlite3", "application/vnd.sqlite3", "application/x-sqlite3"});
+        startActivityForResult(i, REQ_LOCAL_PACK);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_LOCAL_PACK || resultCode != RESULT_OK || data == null || data.getData() == null) {
+            return;
+        }
+        installLocalPack(data.getData());
+    }
+
+    private void installLocalPack(Uri uri) {
+        final ProgressDialog pd = new ProgressDialog(this);
+        pd.setMessage("正在导入本地数据包…");
+        pd.setCancelable(false);
+        pd.show();
+        new Thread(() -> {
+            try {
+                File db = unpackLocalPack(uri);
+                installDb(db);
+                final int n = LawDb.get(this).total();
+                final String ver = LawDb.get(this).meta("data_version", "");
+                ui.post(() -> {
+                    pd.dismiss();
+                    new AlertDialog.Builder(this)
+                            .setTitle("数据更新完成")
+                            .setMessage("当前法规 " + n + " 部，数据日期 " + ver)
+                            .setPositiveButton("知道了", null)
+                            .show();
+                });
+            } catch (final Exception e) {
+                ui.post(() -> {
+                    pd.dismiss();
+                    Toast.makeText(this, "导入失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
+            }
+        }).start();
+    }
+
+    /** 读取本地选择的文件，支持 .db 直接库与含 laws.db 的 zip，返回可安装的数据库文件。 */
+    private File unpackLocalPack(Uri uri) throws Exception {
+        File tmpDir = new File(getCacheDir(), "datapack");
+        if (!tmpDir.exists()) tmpDir.mkdirs();
+        File bin = new File(tmpDir, "local.bin");
+        if (bin.exists()) bin.delete();
+
+        ContentResolver cr = getContentResolver();
+        InputStream in = cr.openInputStream(uri);
+        FileOutputStream out = new FileOutputStream(bin);
+        byte[] buf = new byte[64 * 1024];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        out.close();
+        in.close();
+
+        if (isZipBin(bin)) {
+            File db = new File(tmpDir, "laws.db");
+            if (db.exists()) db.delete();
+            ZipInputStream zis = new ZipInputStream(new FileInputStream(bin));
+            ZipEntry e;
+            boolean found = false;
+            while ((e = zis.getNextEntry()) != null) {
+                if (e.isDirectory()) continue;
+                String name = e.getName();
+                if (name.endsWith("laws.db") || name.endsWith(".db")) {
+                    FileOutputStream fos = new FileOutputStream(db);
+                    while ((n = zis.read(buf)) > 0) fos.write(buf, 0, n);
+                    fos.close();
+                    found = true;
+                    break;
+                }
+            }
+            zis.close();
+            bin.delete();
+            if (!found) throw new Exception("压缩包内未找到 laws.db");
+            return db;
+        }
+
+        File db = new File(tmpDir, "laws.db");
+        if (db.exists()) db.delete();
+        if (!bin.renameTo(db)) {
+            copyFile(bin, db);
+            bin.delete();
+        }
+        return db;
+    }
+
+    private void installDb(File db) throws Exception {
+        UpdateManager.validate(db);
+        LawDb.get(this).replaceWith(db);
+        LawDb.get(this).open();
+        cleanTempPack();
+    }
+
+    /** 安装完成后清理缓存里的数据包临时文件（download.bin / laws.db）。 */
+    private void cleanTempPack() {
+        try {
+            File dir = new File(getCacheDir(), "datapack");
+            if (dir.exists()) {
+                File[] fs = dir.listFiles();
+                if (fs != null) for (File f : fs) f.delete();
+            }
+        } catch (Exception ignore) {
+        }
+    }
+
+    private static boolean isZipBin(File f) {
+        try {
+            InputStream in = new FileInputStream(f);
+            int a = in.read(), b = in.read();
+            in.close();
+            return a == 'P' && b == 'K';
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static void copyFile(File src, File dst) throws Exception {
+        InputStream in = new FileInputStream(src);
+        OutputStream out = new FileOutputStream(dst);
+        byte[] buf = new byte[64 * 1024];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        out.close();
+        in.close();
     }
 
     private ProgressDialog showProgress(String msg) {

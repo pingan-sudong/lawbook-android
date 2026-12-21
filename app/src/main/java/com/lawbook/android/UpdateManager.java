@@ -116,7 +116,7 @@ public class UpdateManager {
         in.close();
     }
 
-    private static void validate(File db) throws Exception {
+    public static void validate(File db) throws Exception {
         if (!db.exists() || db.length() < 1024 * 1024) throw new Exception("数据包不完整");
         SQLiteDatabase d = null;
         Cursor c = null;

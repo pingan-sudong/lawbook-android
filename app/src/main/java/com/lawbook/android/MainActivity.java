@@ -150,8 +150,8 @@ public class MainActivity extends Activity {
                 if (fn != null && resolveExportedUri(l, fn) != null) {
                     openExportedFile(l, fn);
                 } else if (fn != null) {
-                    // 文件缺失：重新生成 PDF
-                    regeneratePdf(l);
+                    // 文件缺失：按原格式重新生成
+                    regenerateFile(l);
                 } else {
                     Intent i = new Intent(MainActivity.this, ReaderActivity.class);
                     i.putExtra("id", l.id);
@@ -354,15 +354,25 @@ public class MainActivity extends Activity {
         });
     }
 
-    /**
-     * 逐条下载选中法规：生成 PDF 文件真正写入手机「下载/中国法律手册」目录，
-     * 弹出水平进度条逐条显示；完成后提示文件所在目录，可打开文件夹查看。
-     */
+    /** 先选导出格式（默认 Markdown），再批量导出选中法规。 */
     private void startDownloadSelected() {
         if (selected.isEmpty()) {
             Toast.makeText(this, "请先勾选要下载的法规", Toast.LENGTH_SHORT).show();
             return;
         }
+        new AlertDialog.Builder(this)
+                .setTitle("选择导出格式")
+                .setItems(new String[]{"Markdown（.md）", "PDF（.pdf）"},
+                        (d, which) -> doDownloadSelected(which == 0))
+                .setCancelable(true)
+                .show();
+    }
+
+    /**
+     * 逐条导出选中法规：文件真正写入手机「下载/中国法律手册」目录，
+     * 弹出水平进度条逐条显示；完成后提示文件所在目录，可打开文件夹查看。
+     */
+    private void doDownloadSelected(final boolean md) {
         final List<Long> ids = new ArrayList<>(selected);
         final int total = ids.size();
         final ProgressDialog pd = new ProgressDialog(this);
@@ -382,7 +392,8 @@ public class MainActivity extends Activity {
                 Law law = LawDb.get(this).byId(id);
                 if (law != null) {
                     try {
-                        Exporter.Result r = Exporter.exportPdf(this, law);
+                        Exporter.Result r = md ? Exporter.exportMarkdown(this, law)
+                                : Exporter.exportPdf(this, law);
                         downloads.add(id, r.name, r.uri == null ? null : r.uri.toString(), r.size);
                         lastFile = r.path;
                         added++;
@@ -444,22 +455,23 @@ public class MainActivity extends Activity {
         return new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA).format(new Date(ms));
     }
 
-    /** 打开已导出到下载目录的 PDF 文件：优先 MediaStore Uri，按文件名兜底查询，再退文件路径。 */
+    /** 打开已导出到下载目录的文件：按扩展名匹配 Markdown / PDF，优先 MediaStore Uri，按文件名兜底查询。 */
     private void openExportedFile(Law l, String fileName) {
         Uri uri = resolveExportedUri(l, fileName);
         if (uri == null) {
-            Toast.makeText(this, "文件已不在目录中，可重新下载", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "文件已不在目录中，可重新导出", Toast.LENGTH_SHORT).show();
             return;
         }
+        boolean pdf = fileName != null && fileName.toLowerCase().endsWith(".pdf");
         try {
             Intent i = new Intent(Intent.ACTION_VIEW);
-            i.setDataAndType(uri, "application/pdf");
+            i.setDataAndType(uri, pdf ? "application/pdf" : "text/markdown");
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-            Intent chooser = Intent.createChooser(i, "选择 PDF 阅读器打开");
+            Intent chooser = Intent.createChooser(i, pdf ? "选择 PDF 阅读器打开" : "选择应用打开 Markdown 文件");
             chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(chooser);
         } catch (Exception e) {
-            Toast.makeText(this, "没有可打开 PDF 的应用，请到文件管理查看", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "没有可打开该文件的应用，请到文件管理查看", Toast.LENGTH_LONG).show();
         }
     }
 
@@ -515,15 +527,18 @@ public class MainActivity extends Activity {
         return android.os.Environment.DIRECTORY_DOWNLOADS + "/中国法律手册";
     }
 
-    /** 文件缺失时重新生成 PDF 并打开。 */
-    private void regeneratePdf(Law law) {
+    /** 文件缺失时按原格式（默认 Markdown）重新生成并打开。 */
+    private void regenerateFile(Law law) {
+        String fn = downloads.fileName(law.id);
+        final boolean md = fn == null || !fn.toLowerCase().endsWith(".pdf");
         final ProgressDialog pd = new ProgressDialog(this);
-        pd.setMessage("正在重新生成 PDF…");
+        pd.setMessage(md ? "正在重新生成 Markdown…" : "正在重新生成 PDF…");
         pd.setCancelable(false);
         pd.show();
         new Thread(() -> {
             try {
-                Exporter.Result r = Exporter.exportPdf(this, law);
+                Exporter.Result r = md ? Exporter.exportMarkdown(this, law)
+                        : Exporter.exportPdf(this, law);
                 downloads.add(law.id, r.name, r.uri == null ? null : r.uri.toString(), r.size);
                 ui.post(() -> {
                     pd.dismiss();

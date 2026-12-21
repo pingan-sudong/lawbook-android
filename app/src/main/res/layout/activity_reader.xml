@@ -59,7 +59,7 @@
             android:layout_marginLeft="6dp"
             android:background="@drawable/bg_white20"
             android:gravity="center"
-            android:text="下载"
+            android:text="导出"
             android:textColor="@color/white"
             android:textSize="13sp" />
     </LinearLayout>

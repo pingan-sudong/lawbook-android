@@ -1,7 +1,7 @@
 {
-  "versionCode": 7,
-  "versionName": "1.0.6",
-  "changelog": "1. 修复启动图标：自适应图标空前景导致 Android 8+ 只显示红底无字，重生成各分辨率红底白字“法律手册”方/圆图标；2. 元数据离线回填：按标题匹配 lawtext 开源 records.json，补发文机关、公布日期、施行日期，未改动效力状态；3. 列表卡片对齐参照应用：类型徽标、状态徽标、机关文号、公布/施行日期分行展示；4. 修正离线数据包更新提示语，包体大小以实际下载为准。",
-  "apkUrl": "https://github.com/pingan-sudong/lawbook-android/releases/download/v1.0.6/lawbook-android-v1.0.6.apk",
+  "versionCode": 8,
+  "versionName": "1.0.7",
+  "changelog": "1. 导出法规时可选 Markdown（.md）或 PDF（.pdf），默认 Markdown；列表批量导出、详情页导出、缺失重生成均按所选格式导出，并按扩展名正确打开；2. 离线数据包一键在线更新，已内置默认数据包直链，无需手填网址；另提供“选择本地数据包文件”，可从手机存储导入 laws.db / zip；3. 设置页“法规数据”入口前置，按钮与目录说明清晰；4. 数据包安装后自动清理临时文件，导出文件统一保存在「下载/中国法律手册」。",
+  "apkUrl": "https://github.com/pingan-sudong/lawbook-android/releases/download/v1.0.7/lawbook-android-v1.0.7.apk",
   "force": false
 }

@@ -1,11 +1,11 @@
 {
-  "versionCode": 14,
-  "versionName": "1.0.13",
-  "changelog": "1. 补录两高《关于办理妨害兴奋剂管理等刑事案件适用法律若干问题的解释》（法释〔2026〕20号，2026年12月1日施行）；2. 回填刑法确定罪名补充规定（七）法释〔2021〕2号；3. 延续司法解释法释号回填、机关/文号规则回填、后台静默数据包更新、Markdown/PDF 导出与本地导入。",
-  "apkUrl": "https://github.com/pingan-sudong/lawbook-android/releases/download/v1.0.13/lawbook-android-v1.0.13.apk",
+  "versionCode": 15,
+  "versionName": "1.0.14",
+  "changelog": "1. 按发文机关归口核验并归位法律、行政法规、部门规章机关，纠正早期解析器误填的机关与文号；2. 回填经最高法官网逐条核定的司法解释法释号，原件与修订件分别标注，不套修订号；3. 内置库机关与全量库对账对齐；4. 延续后台静默数据包更新、Markdown/PDF 导出与本地导入。",
+  "apkUrl": "https://github.com/pingan-sudong/lawbook-android/releases/download/v1.0.14/lawbook-android-v1.0.14.apk",
   "dataVersion": "2026-12-21",
-  "dataUrl": "https://github.com/pingan-sudong/lawbook-android/releases/download/v1.0.13/lawbook-data-full-v1.0.13.zip",
-  "dataSha256": "15d695e1404e62dd9aba7efcac7f8c91beb5e72f036db8dda9195a9de4c4871b",
+  "dataUrl": "https://github.com/pingan-sudong/lawbook-android/releases/download/v1.0.14/lawbook-data-full-v1.0.14.zip",
+  "dataSha256": "974e9fa7d399caf1e8f5fc8ff235848f1dc3477c8efddbe79fc94a41ccfcf4b0",
   "dataCount": 36392,
   "force": false
 }

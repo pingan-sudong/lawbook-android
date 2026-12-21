@@ -1,0 +1,106 @@
+{
+  "version": "2026-12-21",
+  "note": "按发文机关归口的权威核验来源。env 字段为本云主机实测状态：200/301 可达，000/521/420 多为反爬或网络拦截，不等于站点永久下线；正式核验以官网最新公布为准。",
+  "central": [
+    {
+      "id": "flk",
+      "name": "国家法律法规数据库",
+      "publisher": "全国人大常委会办公厅",
+      "url": "https://flk.npc.gov.cn/",
+      "scope": "宪法、法律、行政法规、监察法规、地方性法规、司法解释",
+      "env": "200"
+    },
+    {
+      "id": "npc",
+      "name": "全国人大网",
+      "publisher": "全国人民代表大会常务委员会",
+      "url": "http://www.npc.gov.cn/",
+      "scope": "法律、人大常委会决定、立法解释",
+      "env": "301"
+    },
+    {
+      "id": "moj_xzfg",
+      "name": "司法部行政法规库",
+      "publisher": "中华人民共和国司法部",
+      "url": "https://xzfg.moj.gov.cn/",
+      "scope": "行政法规",
+      "env": "200"
+    },
+    {
+      "id": "gov",
+      "name": "中国政府网",
+      "publisher": "国务院办公厅",
+      "url": "https://www.gov.cn/",
+      "scope": "国务院文件、行政法规、政策解读",
+      "env": "200"
+    },
+    {
+      "id": "gjgzk",
+      "name": "国家规章库",
+      "publisher": "国务院办公厅（中国政府网）",
+      "url": "https://www.gov.cn/zhengce/xxgk/gjgzk/",
+      "scope": "部门规章、地方政府规章（现行有效）",
+      "env": "000"
+    },
+    {
+      "id": "court",
+      "name": "最高人民法院官网",
+      "publisher": "最高人民法院",
+      "url": "https://www.court.gov.cn/",
+      "scope": "司法解释、指导性案例、典型案例、公报",
+      "env": "301"
+    },
+    {
+      "id": "spp",
+      "name": "最高人民检察院官网",
+      "publisher": "最高人民检察院",
+      "url": "https://www.spp.gov.cn/",
+      "scope": "司法解释、检察解释、典型案例",
+      "env": "000"
+    },
+    {
+      "id": "wenshu",
+      "name": "中国裁判文书网",
+      "publisher": "最高人民法院",
+      "url": "https://wenshu.court.gov.cn/",
+      "scope": "生效裁判文书（案例核验）",
+      "env": "200"
+    },
+    {
+      "id": "ccdi",
+      "name": "中央纪委国家监委网站",
+      "publisher": "国家监察委员会",
+      "url": "https://www.ccdi.gov.cn/",
+      "scope": "监察法规",
+      "env": "420"
+    }
+  ],
+  "level_map": {
+    "宪法": ["flk", "npc"],
+    "法律": ["flk", "npc"],
+    "行政法规": ["flk", "moj_xzfg", "gov"],
+    "监察法规": ["flk", "ccdi"],
+    "司法解释": ["court", "spp", "flk"],
+    "部门规章": ["gjgzk", "gov"],
+    "地方性法规": ["flk"],
+    "案例": ["wenshu", "court"]
+  },
+  "ministries": {
+    "交通运输部": "https://www.mot.gov.cn/",
+    "海关总署": "https://www.customs.gov.cn/",
+    "财政部": "https://www.mof.gov.cn/",
+    "农业农村部": "https://www.moa.gov.cn/",
+    "商务部": "https://www.mofcom.gov.cn/",
+    "公安部": "https://www.mps.gov.cn/",
+    "市场监督管理总局": "https://www.samr.gov.cn/",
+    "国家市场监督管理总局": "https://www.samr.gov.cn/",
+    "中国证券监督管理委员会": "https://www.csrc.gov.cn/",
+    "国家金融监督管理总局": "https://www.nfra.gov.cn/",
+    "国家发展和改革委员会": "https://www.ndrc.gov.cn/",
+    "工业和信息化部": "https://www.miit.gov.cn/"
+  },
+  "office_normalization": {
+    "市场监督管理总局": "国家市场监督管理总局"
+  },
+  "upstream_note": "部门规章数据来源于国务院各部委、直属机构网站和国务院公报；地方性法规/地方政府规章来源于地方人大、地方政府网站和地方公报。国家法律法规数据库与国家规章库为集中公开的权威版本。"
+}

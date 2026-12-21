@@ -64,6 +64,12 @@ if [ "$NO_SPC" -eq 0 ]; then
   python3 tools/backfill_spc_number.py --db "$ASSETS_DB" --map "$SPC_MAP"
 fi
 
+echo "==> [4.5/6] 已核定文号/机关校正 + 内置库机关对账"
+python3 tools/fix_injected_numbers.py
+python3 tools/backfill_verified_numbers.py
+python3 tools/fix_office_mismatches.py
+python3 tools/sync_assets_office.py
+
 if [ "$DRY_RUN" -eq 1 ]; then
   echo "==> dry-run：跳过打包"
   python3 - <<'PY'

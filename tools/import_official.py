@@ -25,7 +25,8 @@ HEAD_RE = re.compile(r"法释〔\d{4}〕\d+\s*号")
 MEET_RE = re.compile(r"(\d{4})年(\d{1,2})月(\d{1,2})日[^。]*?审判委员会第([0-9]+)次会议通过")
 EFF_RE = re.compile(r"自(\d{4})年(\d{1,2})月(\d{1,2})日起施行")
 PUB_RE = re.compile(r"(\d{4})年(\d{1,2})月(\d{1,2})日[^。]*?公布")
-REL_RE = re.compile(r"(\d{4})年(\d{1,2})月(\d{1,2})日，最高人民法院发布")
+REL_RE = re.compile(r"(\d{4})年(\d{1,2})月(\d{1,2})日，最高人民法院(?:、最高人民检察院)?[^，。]*发布")
+LAW_KW = ("解释", "规定", "批复", "决定", "安排", "办法", "规则")
 
 
 def fetch(url: str) -> str:
@@ -50,19 +51,22 @@ def yn(y, mo, d):
 
 
 def extract_title(doc: str, paras: list) -> str:
-    m = re.search(r"<meta[^>]*property=\"og:title\"[^>]*content=\"([^\"]+)\"", doc)
-    raw = m.group(1) if m else ""
-    inner = re.search(r"《([^《》]+)》", raw)
-    if inner:
-        title = inner.group(1).strip()
+    candidates = re.findall(r"《([^《》]+)》", doc)
+    candidates = [c for c in candidates if any(k in c for k in LAW_KW)]
+    if candidates:
+        title = max(candidates, key=len)  # 最长的通常是完整全称（含两高）
     else:
-        title = raw
-        for p in paras:
-            if p.startswith("第一条"):
-                break
-            if len(p) > 8 and "发布" not in p:
-                title = p.replace(" ", "")
-                break
+        m = re.search(r"<meta[^>]*property=\"og:title\"[^>]*content=\"([^\"]+)\"", doc)
+        raw = m.group(1) if m else ""
+        inner = re.search(r"《([^《》]+)》", raw)
+        title = inner.group(1) if inner else raw
+        if not title:
+            for p in paras:
+                if p.startswith("第一条"):
+                    break
+                if len(p) > 8 and "发布" not in p:
+                    title = p.replace(" ", "")
+                    break
     return title.replace("〈", "《").replace("〉", "》")
 
 
@@ -84,6 +88,11 @@ def main():
     ap.add_argument("--url", required=False)
     ap.add_argument("--html", help="本地已保存的文章 HTML，避免重复联网")
     ap.add_argument("--office", default="最高人民法院")
+    ap.add_argument("--title", help="覆盖解析出的标题")
+    ap.add_argument("--publish", help="覆盖公布日期 YYYY-MM-DD")
+    ap.add_argument("--effective", help="覆盖施行日期 YYYY-MM-DD")
+    ap.add_argument("--meeting", help="覆盖通过日期 YYYY-MM-DD")
+    ap.add_argument("--session", help="覆盖审委会届次编号")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
@@ -92,27 +101,34 @@ def main():
     else:
         doc = fetch(args.url)
     paras = paragraphs(doc)
-    title = extract_title(doc, paras)
+    title = args.title or extract_title(doc, paras)
     number = (HEAD_RE.search(doc) or [None])[0] if HEAD_RE.search(doc) else ""
     mm = MEET_RE.search(doc)
-    meeting = yn(*mm.groups()[:3]) if mm else ""
-    session = mm.group(4) if mm else ""
+    meeting = args.meeting or (yn(*mm.groups()[:3]) if mm else "")
+    session = args.session or (mm.group(4) if mm else "")
     me = EFF_RE.search(doc)
-    eff = yn(*me.groups()) if me else ""
+    eff = args.effective or (yn(*me.groups()) if me else "")
     mp = PUB_RE.search(doc)
     mr = REL_RE.search(doc)
-    if mr:
+    if args.publish:
+        pub = args.publish
+    elif mr:
         pub = yn(*mr.groups())
     elif mp:
         pub = yn(*mp.groups())
     else:
         pub = meeting
 
-    # 正文：从解释引言段到最后一条
+    # 正文：从解释引言段到最后一条，并保留末条后的废止/过渡条款
     start = next((i for i, p in enumerate(paras) if re.match(r"^(为正确适用|为依法|为保护|根据)", p)), None)
     if start is None:
         start = next((i for i, p in enumerate(paras) if p.startswith("第一条")), 0)
     end = max(i for i, p in enumerate(paras) if re.match(r"^第[一二三四五六七八九十百]+条", p))
+    tail = re.compile(r"^(责任编辑|相关报道|来源：|打印本页|字号|版权所有|ICP|地址：|邮编|总机|举报电话|中国共产党新闻网|中国政府网|中国人大网|中国政协网|中国法院网|最高人民检察院|人民法院|诉讼资产网|全国人民)")
+    j = end + 1
+    while j < len(paras) and not tail.match(paras[j]):
+        end = j
+        j += 1
     body = paras[start:end + 1]
 
     content = build_content(title, meeting, session, pub, number, eff, body)

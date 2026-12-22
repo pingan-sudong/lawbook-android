@@ -17,6 +17,8 @@ import crawl_official as co
 import crawl_npc as cn
 import fetch_official_fulltext as ff
 import pdf_attachment as pa
+import custom_sources as cs
+import embed_custom as ec
 
 INDEX = os.path.join(ROOT, 'web', 'index.html')
 DATA_OUT = os.path.join(ROOT, 'web', 'data', 'laws.json')
@@ -69,7 +71,8 @@ def load_index():
 
 
 def collect_candidates():
-    items = []
+    """返回 (候选列表, 成功响应的官方源数量)"""
+    items, ok = [], 0
     def add(source, title, date, url, category):
         title = clean_title(title)
         if not is_law_title(title) or not date or not re.match(r'^20\d\d-\d\d-\d\d', date):
@@ -81,6 +84,7 @@ def collect_candidates():
         try:
             for x in fn():
                 add(x['source'], x['title'], x['date'], x['url'], x['category'])
+            ok += 1
         except Exception as e:
             print('[warn] 官网列表失败:', fn.__name__, e)
 
@@ -92,6 +96,7 @@ def collect_candidates():
             for x in cn.parse_list(page, url):
                 if cn.is_law(x['title']):
                     add('中国人大网', x['title'], x['date'], x['url'], '法律')
+            ok += 1
         except Exception as e:
             print('[warn] 人大列表失败:', col, e)
 
@@ -102,6 +107,7 @@ def collect_candidates():
             add('国家法律法规数据库', x.get('title', ''), x.get('gbrq', ''),
                 'https://flk.npc.gov.cn/detail2.html?bbbs=' + urllib.parse.quote(x.get('bbbs', '')),
                 x.get('flxz', '') or '法律')
+        ok += 1
     except Exception as e:
         print('[warn] flk 精选失败:', e)
 
@@ -114,7 +120,7 @@ def collect_candidates():
         seen.add(k)
         out.append(x)
     out.sort(key=lambda x: x['date'], reverse=True)
-    return out
+    return out, ok
 
 
 def extract_fulltext(item):
@@ -161,7 +167,37 @@ def pack(obj):
     return base64.b64encode(gzip.compress(json.dumps(obj, ensure_ascii=False, separators=(',', ':')).encode('utf-8'), 9)).decode('ascii')
 
 
+def write_gap_info(info):
+    """把官方源覆盖情况写进内嵌数据包，供 App 侧判断是否需要用本机 Key 自动兜底。"""
+    try:
+        p = os.path.join(ROOT, 'web', 'custom-delta.json')
+        if os.path.exists(p):
+            cd = json.loads(io.open(p, encoding='utf-8').read())
+            cd['gapInfo'] = info
+            io.open(p, 'w', encoding='utf-8').write(json.dumps(cd, ensure_ascii=False))
+    except Exception as e:
+        print('[warn] 写入 gapInfo 失败:', e)
+
+
 def main():
+    """执行顺序：31省人大/自定义源 → 官方源 → 仅缺口时用元典兜底 → 统一内嵌。
+    元典排在最后且严格限量；任何阶段异常相互隔离，绝不影响官方源结果。
+    """
+    argv = sys.argv[1:]
+    no_yuandian = ('--no-yuandian' in argv) or os.environ.get('YUANDIAN_DISABLED') == '1'
+    force_yuandian = '--force-yuandian' in argv
+    skip_custom = '--skip-custom' in argv
+    today = datetime.datetime.now().strftime('%Y-%m-%d')
+
+    # 阶段 1：31 个省级人大官网 + 用户自定义源（官方渠道）
+    if not skip_custom:
+        try:
+            cs.main()
+            print('[阶段1] 31省人大/自定义源完成')
+        except Exception as e:
+            print('[阶段1] 31省人大/自定义源失败，继续官方源：', e)
+
+    # 阶段 2：最高法 / 最高检 / 国务院 / 全国人大 / 国家法律法规数据库
     s, data, full, d_b64, ft_b64 = load_index()
     titles = [a[0] for a in data['laws']]
     state = json.loads(io.open(STATE_OUT, encoding='utf-8').read()) if os.path.exists(STATE_OUT) else {}
@@ -170,10 +206,9 @@ def main():
     norm_set = set(co.norm(t) for t in titles) | set(co.norm(t) for t in known)
     core_set = set(co.core(t) for t in titles) | set(co.core(t) for t in known)
     keys = set(a[6] for a in data['laws'] if len(a) > 6)
-    today = datetime.datetime.now().strftime('%Y-%m-%d')
 
-    cands = collect_candidates()
-    print('官方源法规候选:', len(cands), '| 主库:', len(titles), '| 基线:', last_date)
+    cands, official_ok = collect_candidates()
+    print('[阶段2] 官方源候选:', len(cands), '| 成功源:', official_ok, '| 主库:', len(titles), '| 基线:', last_date)
     new = [x for x in cands if x['date'] > last_date and not co.is_in_db(x['title'], norm_set, core_set)]
     # 按规范化标题去重（跨源同一法规只保留一条）
     seen, uniq = set(), []
@@ -184,14 +219,18 @@ def main():
         seen.add(k)
         uniq.append(x)
     new = uniq
-    print('新于基线且未入库:', len(new))
+    print('        新于基线且未入库:', len(new))
 
-    added = []
+    added, gaps = [], []
     for x in new[:30]:
-        print('  +', x['date'], x['source'], x['title'][:50])
-        blocks = extract_fulltext(x)
         key = '增量/' + x['date'] + '/' + co.norm(x['title'])
         if key in keys:
+            continue
+        print('  +', x['date'], x['source'], x['title'][:50])
+        blocks = extract_fulltext(x)
+        if not blocks:
+            gaps.append({'title': x['title'], 'date': x['date'], 'source': x['source'], 'url': x['url']})
+            print('    [缺口] 官方源正文未取到:', x['title'][:45])
             continue
         cat = x['category'] if x['category'] in ('法律', '行政法规', '司法解释', '部门规章', '地方性法规', '司法案例') else '法律'
         row = [x['title'], x['date'], x['date'], cat, 'current', 1, key, cat, cat]
@@ -199,30 +238,72 @@ def main():
         keys.add(key)
         norm_set.add(co.norm(x['title']))
         core_set.add(co.core(x['title']))
-        if blocks:
-            full[key] = {'title': x['title'], 'url': x['url'], 'blocks': blocks}
+        full[key] = {'title': x['title'], 'url': x['url'], 'blocks': blocks}
         added.append({'title': x['title'], 'date': x['date'], 'source': x['source'],
-                      'category': cat, 'url': x['url'], 'key': key, 'hasFulltext': bool(blocks)})
+                      'category': cat, 'url': x['url'], 'key': key, 'hasFulltext': True})
 
-    if not added:
-        print('无新增法规，无需提交。')
-        return
+    if added:
+        data['updated'] = today
+        data['total'] = len(data['laws'])
+        s = s.replace(d_b64, pack(data), 1)
+        s = s.replace(ft_b64, pack(full), 1)
+        io.open(INDEX, 'w', encoding='utf-8').write(s)
 
-    data['updated'] = today
-    data['total'] = len(data['laws'])
-    s = s.replace(d_b64, pack(data), 1)
-    s = s.replace(ft_b64, pack(full), 1)
-    io.open(INDEX, 'w', encoding='utf-8').write(s)
+        os.makedirs(os.path.dirname(DATA_OUT), exist_ok=True)
+        io.open(DATA_OUT, 'w', encoding='utf-8').write(json.dumps(added, ensure_ascii=False, indent=2))
+        io.open(DELTA_OUT, 'w', encoding='utf-8').write(json.dumps({
+            'generated': today, 'count': len(added), 'items': added
+        }, ensure_ascii=False, indent=2))
+        state['lastDate'] = max([last_date] + [x['date'] for x in added])
+        state['knownTitles'] = sorted(known | set(x['title'] for x in added))
+        io.open(STATE_OUT, 'w', encoding='utf-8').write(json.dumps(state, ensure_ascii=False, indent=2))
+        print('        已并入', len(added), '部新法规，同步基线', state['lastDate'])
+    else:
+        print('        官方源无新增法规。')
 
-    os.makedirs(os.path.dirname(DATA_OUT), exist_ok=True)
-    io.open(DATA_OUT, 'w', encoding='utf-8').write(json.dumps(added, ensure_ascii=False, indent=2))
-    io.open(DELTA_OUT, 'w', encoding='utf-8').write(json.dumps({
-        'generated': today, 'count': len(added), 'items': added
-    }, ensure_ascii=False, indent=2))
-    state['lastDate'] = max([last_date] + [x['date'] for x in added])
-    state['knownTitles'] = sorted(known | set(x['title'] for x in added))
+    # 阶段 3：元典仅作最后兜底——只有官方源确有缺口或全部不可用时才调用
+    need_fill = force_yuandian or (official_ok == 0) or (len(gaps) > 0)
+    yd_ran, yd_added = False, 0
+    if no_yuandian:
+        print('[阶段3] 已禁用元典（--no-yuandian）')
+    elif not need_fill:
+        print(f'[阶段3] 官方源覆盖正常（成功源 {official_ok}，正文缺口 0），跳过元典，零积分消耗')
+    else:
+        import yuandian
+        has_key = bool(os.environ.get('YUANDIAN_API_KEY') or os.path.exists(yuandian.KEY_FILE))
+        if not has_key:
+            print('[阶段3] 官方源存在缺口但未配置元典 Key，跳过')
+        else:
+            try:
+                print(f'[阶段3] 官方源缺口 {len(gaps)} 条 / 成功源 {official_ok}，启动元典限量兜底')
+                rc = yuandian.main('fill')
+                yd_ran = True
+                st = yuandian.load_circuit()
+                yd_added = (json.loads(io.open(yuandian.OUT, encoding='utf-8').read()).get('count', 0)
+                            if os.path.exists(yuandian.OUT) else 0)
+                print('[阶段3] 元典兜底结束，返回码', rc, '| 熔断状态', st.get('cooldown_until') or '正常')
+            except Exception as e:
+                print('[阶段3] 元典兜底失败（不影响官方源结果）：', e)
+
+    gap_info = {
+        'date': today,
+        'officialOk': official_ok,
+        'gaps': len(gaps),
+        'gapTitles': [g['title'] for g in gaps[:10]],
+        'yuandianRan': yd_ran,
+        'yuandianAdded': yd_added,
+        'needLocalFill': bool((official_ok == 0) or (len(gaps) > 0)),
+    }
+    write_gap_info(gap_info)
+    state['gapInfo'] = gap_info
     io.open(STATE_OUT, 'w', encoding='utf-8').write(json.dumps(state, ensure_ascii=False, indent=2))
-    print('已并入', len(added), '部新法规，同步基线', state['lastDate'])
+
+    # 阶段 4：统一内嵌省级地方性法规包（含元典兜底补入部分）
+    try:
+        ec.main()
+    except Exception as e:
+        print('[阶段4] 内嵌法规包失败：', e)
+    print('[完成] 官方源优先 → 元典兜底 → 统一内嵌，执行完毕')
 
 
 if __name__ == '__main__':

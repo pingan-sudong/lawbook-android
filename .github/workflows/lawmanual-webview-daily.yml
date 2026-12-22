@@ -31,7 +31,10 @@ jobs:
       - name: 安装 PDF 解析依赖
         run: pip install --quiet pymupdf
 
-      - name: 抓取官方源并合并增量
+      # 脚本内部严格按「31省人大/自定义源 → 官方源 → 仅缺口时元典兜底 → 统一内嵌」执行
+      - name: 官方源优先增量同步（元典仅最后兜底）
+        env:
+          YUANDIAN_API_KEY: ${{ secrets.YUANDIAN_API_KEY }}
         run: python3 tools/daily_update.py
 
       - name: 提交并推送更新

@@ -1,33 +1,79 @@
 # 中国法律手册 · WebView 版
 
 > **命名隔离说明**：本项目位于分支 `lawmanual-webview`，包名 `com.sudong.lawmanual`，安装包 `lawmanual-webview-v*.apk`。
-> 同一仓库 `main` 分支是另一套独立的「中国法律手册 · 原生 Java 版」（`com.lawbook.android`，`lawbook-android-v*.apk`），两者互不覆盖、互不共用更新清单与页面。
+> 同一仓库 `main` 分支是另一套独立的「中国法律手册 · 原生 Java 版」（`com.lawbook.android`，`lawbook-android-v*.apk`），两者互不覆盖、互不共用更新清单、页面与产物命名。
 
-基于 [RanKKI/LawRefBook](https://github.com/RanKKI/LawRefBook) 的数据与产品思路，仿法答网交互、深酒红 `#8B1A1A` 配色的单文件网页版与 Android WebView 版。
+基于 [RanKKI/LawRefBook（中国法律快查手册）](https://github.com/RanKKI/LawRefBook) 的数据与产品思路，仿法答网交互结构、采用独立深酒红 `#8B1A1A` 配色的**单文件网页版 + Android WebView 版**。
 
-- 网页版：<https://pingan-sudong.github.io/lawbook-android/>
-- 上游许可：[LICENSE-UPSTREAM](./LICENSE-UPSTREAM) · 致谢与来源：[NOTICE.md](./NOTICE.md)
+- 上游许可：[LICENSE-UPSTREAM](./LICENSE-UPSTREAM)（Anti 996 License 原文，原样保留）
+- 致谢与归属：[NOTICE.md](./NOTICE.md)
+- 项目思路与设计说明：[PROJECT-DESIGN.md](./PROJECT-DESIGN.md)
 
-## 功能
+## 功能概览
 
-- 全库逐条列表 + 分页，按法律 / 行政法规 / 司法解释 / 部门规章 / 地方性法规 / 司法案例分类
-- 全文离线内置；无内置全文时优先从 lawrefbook 在线版拉取并缓存，仍无则提示并跳转官方
-- 静默更新：每次打开显示「正在更新…」，不阻塞阅读；新法即时可搜可读
-- 新法通知：铃铛入口 + 未读角标 + 上方居中下拉气泡；看过一次后不再自动弹出，历史可查
-- 自定义数据源：填写网址后由系统爬取解析并生成新数据
-- MD / PDF 导出：PDF 从数据库文字按 GB/T 9704-2012 重新排版生成文字型公文 PDF，可选中复制
-- 手机 / iPad / 桌面三端自适应，字号四档可调
+| 模块 | 说明 |
+| --- | --- |
+| 全库浏览 | 约 3.6 万部法规逐条列表 + 分页，按法律 / 行政法规 / 司法解释 / 部门规章 / 地方性法规 / 司法案例分类 |
+| 全文获取 | 全文内置；缺失时优先从 lawrefbook 在线版拉取并缓存，仍缺失则提示并跳转发布机关官方页面 |
+| 每日静默更新 | 打开即后台增量同步，顶部显示「正在更新…」，不阻塞阅读；新法即时可搜可读 |
+| 新法通知 | 铃铛入口 + 未读角标 + 上方居中下拉气泡；看过一次不再自动弹出；**实际阅读后**条目自动从通知/更新列表消失 |
+| 官方数据源 | 国家法律法规数据库、中国人大网、最高人民法院、最高人民检察院、中国政府网、全国 31 个省级人大官网，以及用户自定义网址 |
+| 自定义数据源 | 用户只需填写网址，系统自动抓取、解析 HTML/PDF 附件、校准日期并生成可检索数据 |
+| 导出 | Markdown 与**文字型 PDF**：从数据库文字按 GB/T 9704-2012《党政机关公文格式》重排生成，可选中复制，非页面截图 |
+| 多端适配 | 手机 / iPad / 桌面三端响应式，字号四档可调；启动图标中间为「法律手册」四字，内容页不显示四字 logo |
 
-## 目录
+## 更新策略：官方源优先，元典仅作最后兜底
 
-- `web/index.html`：完整单文件网页版（数据、字体、库均已内联）
-- `tools/daily_update.py`：每日官方源增量抓取与网页重建脚本
-- `.github/workflows/lawmanual-webview-daily.yml`：每日定时更新工作流（位于 `main` 分支）
-- `LICENSE-UPSTREAM`：上游 Anti-996 License 原文（原样保留）
-- `NOTICE.md`：致谢、数据来源与合规声明
+```
+31 省人大官网 + 用户自定义源
+        ↓
+国家法律法规数据库 / 最高法 / 最高检 / 国务院 / 全国人大
+        ↓
+仅当官方源出现正文缺口或全部不可用时
+  → 元典开放平台限量补缺（近 3 天、最多 3 部、积分 ≤ 25、串行 3 秒）
+        ↓
+统一内嵌数据包 → 单文件网页 / APK
+```
 
-## 每日更新
+- **无缺口时零调用元典**，不消耗免费配额，也不存在限流风险。
+- **熔断保护**：触发 HTTP 429 自动冷却 3 天；连续 2 次失败（超时 / 5xx / 网络异常）冷却 7 天；冷却期内不发起任何请求。
+- **阶段隔离**：任一路数据源异常都不会影响其它官方源的同步结果。
+- **用户自填 Key**：App 内可填自己的元典 API Key，仅保存在本机，不上传；同样遵循「官方源有缺口才自动补缺」，设置页显示上次补缺时间、新增部数、消耗积分与失败原因，补入后同步到顶部提示与新法铃铛。
 
-GitHub Actions 每天北京时间 08:00 检出 `lawmanual-webview` 分支，运行 `tools/daily_update.py`，从国家法律法规数据库、中国人大网、最高人民法院、最高人民检察院、中国政府网抓取最新文件，与主库去重后合并进 `web/index.html`，有新增则自动提交推送到本分支，GitHub Pages 随即生效。
+## 目录结构
 
-法规正式效力文本以发布机关公布版本为准；本项目不构成法律意见。
+```
+├── web/index.html                          # 完整单文件网页版（数据、字体、库内联）
+├── tools/
+│   ├── daily_update.py                     # 每日更新总入口（官方源优先 → 元典兜底 → 内嵌）
+│   ├── custom_sources.py                   # 31 省人大官网 + 自定义源抓取与日期校准
+│   ├── custom-sources.json                 # 31 个省级人大官网配置
+│   ├── embed_custom.py                     # 将法规包 gzip+base64 内嵌进单文件网页
+│   ├── yuandian.py                         # 元典开放平台限量补缺与熔断
+│   ├── crawl_official.py / crawl_npc.py    # 官方站点列表解析
+│   ├── fetch_official_fulltext.py          # 官方 HTML 正文提取
+│   └── pdf_attachment.py                   # 官方 PDF 附件解析
+├── .github/workflows/lawmanual-webview-daily.yml  # 每日 08:00（北京时间）定时同步
+├── android/                                # Android WebView 壳工程（包名 com.sudong.lawmanual）
+├── LICENSE-UPSTREAM                        # 上游 Anti 996 License 原文
+└── NOTICE.md                               # 致谢、数据来源与合规声明
+```
+
+## 每日更新与构建
+
+GitHub Actions 每天北京时间 08:00 检出 `lawmanual-webview` 分支，安装 `pymupdf` 后运行 `python3 tools/daily_update.py`；有新增法规时自动提交并推送到本分支，GitHub Pages 随之更新。本地运行方式相同：
+
+```bash
+pip install pymupdf
+python3 tools/daily_update.py                 # 完整流程
+python3 tools/daily_update.py --no-yuandian   # 强制跳过元典，仅官方源
+python3 tools/yuandian.py reset               # 手动解除元典熔断冷却
+```
+
+Android APK 由 `android/` 工程构建，将 `web/index.html` 复制至 `app/src/main/assets/index.html` 后执行 `./gradlew assembleRelease --offline`。
+
+## 合规与声明
+
+- 上游 [RanKKI/LawRefBook](https://github.com/RanKKI/LawRefBook) 采用 **Anti 996 License Version 1.0 (Draft)**，本分支原样附带完整许可证文本，并在网页设置页内嵌显示。
+- 依据《中华人民共和国著作权法》第五条，法律法规及国家机关规范性文件不适用著作权法；本项目仅做检索、整理与排版，**所有条文的正式效力文本以发布机关公布版本为准**，本项目不构成法律意见。
+- 详细致谢与来源见 [NOTICE.md](./NOTICE.md)。

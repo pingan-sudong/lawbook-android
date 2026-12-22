@@ -1,0 +1,7 @@
+# 元典 API Key 属于个人免费配额，严禁入库或公开
+web/yuandian.key
+*.key
+
+# Python 运行缓存
+__pycache__/
+*.pyc

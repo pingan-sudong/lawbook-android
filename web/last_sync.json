@@ -31,5 +31,14 @@
     "生产安全事故隐患排查治理条例",
     "跨境赌博防治条例"
   ],
-  "note": "首次建立基线：主库+已手工并入的官方增量，避免重复或误并入新闻类条目"
+  "note": "首次建立基线：主库+已手工并入的官方增量，避免重复或误并入新闻类条目",
+  "gapInfo": {
+    "date": "2026-12-22",
+    "officialOk": 6,
+    "gaps": 0,
+    "gapTitles": [],
+    "yuandianRan": false,
+    "yuandianAdded": 0,
+    "needLocalFill": false
+  }
 }

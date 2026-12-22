@@ -1416,7 +1416,7 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
   const statusText={current:'现行有效',modified:'已修改',repealed:'已废止',unknown:'—'};
   const CATS=['全部','宪法','法律','行政法规','司法解释','部门规章','地方性法规','司法案例'];
   const DATA_SOURCE='https://pingan-sudong.github.io/lawbook-android';
-  const DATA_API='https://api.github.com/repos/pingan-sudong/lawbook-android/commits?path=web/last_sync.json&per_page=1';
+  const DATA_API='https://api.github.com/repos/pingan-sudong/lawbook-android/commits?sha=lawmanual-webview&path=web/last_sync.json&per_page=1';
 
   const S={view:'home',cat:'全部',kw:'',homePage:1,catePage:1,dlPage:1,resPage:1,
            isSearch:false,fontSize:1,lineHeight:1,theme:'light',readKey:null};
@@ -1701,6 +1701,11 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
     const r=await fetch(url+sep+'t='+Date.now(),{cache:'no-store'});
     if(!r.ok)throw new Error('HTTP '+r.status);
     return await r.text();
+  }
+  async function fetchCustomDelta(){
+    // APK 内页面位于 assets，相对路径取不到在线法规包；优先 GitHub Pages 在线包，失败再回退同目录
+    try{return await httpGetText(DATA_SOURCE+'/custom-delta.json');}
+    catch(e){return await httpGetText('custom-delta.json');}
   }
   function openExternal(url){
     if(window.LawBridge&&typeof window.LawBridge.openUrl==='function'){try{window.LawBridge.openUrl(url);return;}catch(e){}}
@@ -2189,7 +2194,7 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
     catch(e){
       // 浏览器直连被源站跨域策略拦截时，自动读取每日服务端已抓取的同源数据包
       try{
-        const pack=JSON.parse(await httpGetText('custom-delta.json'));
+        const pack=JSON.parse(await fetchCustomDelta());
         const u0=new URL(url,location.href).hostname;
         const hit=(pack.items||[]).filter(function(d){
           try{return new URL(d.url).hostname===u0;}catch(_){return false;}
@@ -2490,7 +2495,7 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
     }
     (async function(){
       try{
-        var cpack=JSON.parse(await httpGetText('custom-delta.json'));
+        var cpack=JSON.parse(await fetchCustomDelta());
         var crows=(cpack.items||[]).map(function(d){
           var k=d.key||('CUSTOM/'+d.source+'/'+d.url);
           if(d.blocks&&!FT[k])FT[k]={title:d.title,url:d.url,source:d.source,blocks:d.blocks};

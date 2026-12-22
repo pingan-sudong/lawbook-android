@@ -3,7 +3,6 @@ package com.lawbook.android;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.app.DownloadManager;
 import android.app.ProgressDialog;
 import android.content.Context;
 import android.content.Intent;
@@ -579,15 +578,36 @@ public class MainActivity extends Activity {
             final String ver = LawDb.get(this).meta("data_version", "");
             final String appVer = versionName();
             final String src = LawDb.get(this).meta("data_source", "开源法规镜像");
+            final String statusLine = dataStatusLine();
             ui.post(() -> tvUpdateInfo.setText(
                     "当前离线法规：" + fmt(n) + " 部" + LF
                             + "数据日期：" + ver + LF
                             + "App 版本：" + appVer + LF
-                            + "数据来源：" + src + LF + LF
+                            + "数据来源：" + src + LF
+                            + statusLine + LF
                             + "· 离线全文随安装包携带，无网也能查" + LF
                             + "· 法规更新：在“设置”中下载最新离线数据包（laws.zip / laws.db）整库替换" + LF
                             + "· 检查 App 新版本：获取更新清单并下载安装"));
         }).start();
+    }
+
+    /** 后台数据包更新状态的展示文本（空=空闲）。 */
+    private String dataStatusLine() {
+        String st = App.pref(App.KEY_DATA_STATUS, "");
+        if (st.length() == 0) return "";
+        switch (st) {
+            case "downloading":
+                String pg = App.pref(App.KEY_DATA_PROGRESS, "");
+                return "● 数据包更新中" + (pg.length() > 0 ? " " + pg + "%" : "…");
+            case "installing":
+                return "● 正在安装数据包…";
+            case "done":
+                return "● 数据包已更新到最新";
+            case "failed":
+                return "● 数据包后台更新失败，可手动下载";
+            default:
+                return "";
+        }
     }
 
     private String versionName() {
@@ -630,20 +650,37 @@ public class MainActivity extends Activity {
     }
 
     private void downloadApk(UpdateManager.AppUpdate u) {
-        try {
-            DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
-            DownloadManager.Request r = new DownloadManager.Request(Uri.parse(u.apkUrl));
-            r.setTitle("中国法律手册 v" + u.versionName);
-            r.setDescription("正在下载更新…");
-            r.setMimeType("application/vnd.android.package-archive");
-            r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-            r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,
-                    "中国法律手册-v" + u.versionName + ".apk");
-            dm.enqueue(r);
-            Toast.makeText(this, "已开始下载，完成后会自动弹出安装", Toast.LENGTH_LONG).show();
-        } catch (Exception e) {
-            Toast.makeText(this, "下载失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
-        }
+        final ProgressDialog pd = new ProgressDialog(this);
+        pd.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
+        pd.setMax(100);
+        pd.setCancelable(false);
+        pd.setMessage("正在下载新版本…");
+        pd.show();
+        new Thread(() -> {
+            try {
+                File apk = UpdateManager.downloadApk(this, u.apkUrl, (done, total) -> {
+                    if (total > 0) {
+                        final int p = (int) (done * 100 / total);
+                        ui.post(() -> {
+                            pd.setProgress(p);
+                            pd.setMessage("正在下载新版本… " + p + "%（" + fmtMB(done) + " / " + fmtMB(total) + "）");
+                        });
+                    }
+                });
+                ui.post(() -> pd.setMessage("正在准备安装…"));
+                UpdateManager.installApk(this, apk);
+                ui.post(pd::dismiss);
+            } catch (Exception e) {
+                ui.post(() -> {
+                    pd.dismiss();
+                    Toast.makeText(this, "下载失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
+            }
+        }).start();
+    }
+
+    private static String fmtMB(long bytes) {
+        return String.format(Locale.getDefault(), "%.1fMB", bytes / 1024.0 / 1024.0);
     }
 
     private void autoCheckUpdate() {
@@ -659,18 +696,40 @@ public class MainActivity extends Activity {
                 if (u != null && u.versionCode > current) ui.post(() -> showUpdateDialog(u));
             } catch (Exception ignore) {
             }
-            // 2) 数据包后台静默更新：有新版本则后台下载、校验、整库替换，不弹确认框
+            // 2) 数据包后台更新：下载进度与状态写入偏好，更新面板可见
             try {
-                UpdateManager.DataUpdate du = UpdateManager.silentCheckData(this, null);
+                App.setPref(App.KEY_DATA_STATUS, "downloading");
+                final int[] lastPg = {-1};
+                UpdateManager.DataUpdate du = UpdateManager.silentCheckData(this, (done, total) -> {
+                    if (total > 0) {
+                        int p = (int) (done * 100 / total);
+                        App.setPref(App.KEY_DATA_PROGRESS, String.valueOf(p));
+                        if (p / 10 != lastPg[0] / 10) {
+                            lastPg[0] = p;
+                            ui.post(this::renderUpdatePanel);
+                        }
+                    }
+                });
                 if (du != null && du.db != null) {
+                    App.setPref(App.KEY_DATA_STATUS, "installing");
                     LawDb.get(this).replaceWith(du.db);
                     LawDb.get(this).open();
                     App.setPref(App.KEY_DATA_VERSION, du.dataVersion);
                     String now = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA).format(new Date());
                     App.setPref(App.KEY_LAST_DATA_UPDATE, now);
+                    App.setPref(App.KEY_DATA_STATUS, "done");
+                    App.setPref(App.KEY_DATA_PROGRESS, "");
                     ui.post(this::refreshAfterDataUpdate);
+                    ui.post(this::renderUpdatePanel);
+                } else {
+                    App.setPref(App.KEY_DATA_STATUS, "");
+                    App.setPref(App.KEY_DATA_PROGRESS, "");
+                    ui.post(this::renderUpdatePanel);
                 }
-            } catch (Exception ignore) {
+            } catch (Exception e) {
+                App.setPref(App.KEY_DATA_STATUS, "failed");
+                App.setPref(App.KEY_DATA_PROGRESS, "");
+                ui.post(this::renderUpdatePanel);
             }
         }).start();
     }

@@ -1,10 +1,12 @@
 package com.lawbook.android;
 
 import android.content.Context;
+import android.content.Intent;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.net.ConnectivityManager;
 import android.net.NetworkCapabilities;
+import android.net.Uri;
 
 import org.json.JSONObject;
 
@@ -212,5 +214,25 @@ public class UpdateManager {
             if (c != null) c.close();
             if (d != null) d.close();
         }
+    }
+
+    /** 下载新版本 APK 到应用私有缓存目录，支持进度回调；完成后做完整性校验。 */
+    public static File downloadApk(Context c, String url, NetUtil.Progress p) throws Exception {
+        File dir = new File(c.getCacheDir(), "apk");
+        if (!dir.exists()) dir.mkdirs();
+        File apk = new File(dir, "lawbook-update.apk");
+        if (apk.exists()) apk.delete();
+        NetUtil.download(url, apk, p);
+        if (!apk.exists() || apk.length() < 1024 * 1024) throw new Exception("安装包下载不完整，请重试");
+        return apk;
+    }
+
+    /** 拉起系统安装界面安装 APK（仍需用户在安装界面对确认，不做静默安装）。 */
+    public static void installApk(Context c, File apk) {
+        Uri uri = LawFileProvider.uriForCache(apk);
+        Intent i = new Intent(Intent.ACTION_VIEW);
+        i.setDataAndType(uri, "application/vnd.android.package-archive");
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        c.startActivity(i);
     }
 }

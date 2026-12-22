@@ -15,6 +15,10 @@ public class App extends Application {
     public static final String KEY_LAST_DATA_UPDATE = "last_data_update";
     /** 仅在 Wi-Fi 下后台下载数据包（默认开启，避免蜂窝流量消耗） */
     public static final String KEY_WIFI_ONLY = "wifi_only";
+    /** 后台数据包下载进度 0-100（空表示当前没有在后台下载数据包） */
+    public static final String KEY_DATA_PROGRESS = "data_progress";
+    /** 后台数据包状态：downloading / verifying / installing / done / failed（空=空闲） */
+    public static final String KEY_DATA_STATUS = "data_status";
 
     /** 默认版本清单地址：与本仓库 update-channel/version.json 对应 */
     public static final String DEFAULT_UPDATE_URL =

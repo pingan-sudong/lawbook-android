@@ -75,15 +75,24 @@ public class SettingsActivity extends Activity {
             final String ver = db.meta("data_version", "");
             final String chars = db.meta("chars", "0");
             final String last = App.pref(App.KEY_LAST_DATA_UPDATE, "");
+            final String st = App.pref(App.KEY_DATA_STATUS, "");
+            final String pg = App.pref(App.KEY_DATA_PROGRESS, "");
+            String statusLine = "";
+            if ("downloading".equals(st)) statusLine = LF + "● 数据包更新中" + (pg.length() > 0 ? " " + pg + "%" : "…");
+            else if ("installing".equals(st)) statusLine = LF + "● 正在安装数据包…";
+            else if ("done".equals(st)) statusLine = LF + "● 数据包已更新到最新";
+            else if ("failed".equals(st)) statusLine = LF + "● 数据包后台更新失败，可手动下载";
             long c = 0;
             try {
                 c = Long.parseLong(chars);
             } catch (Exception ignore) {
             }
             final long charsFinal = c;
+            final String statusFinal = statusLine;
             ui.post(() -> tvDataInfo.setText("内置法规 " + NumberFormat.getIntegerInstance(Locale.CHINA).format(n)
                     + " 部，全文约 " + (charsFinal / 10000) + " 万字" + LF + "数据日期：" + ver
                     + (last.length() > 0 ? LF + "上次后台数据更新：" + last : "")
+                    + statusFinal
                     + LF + "覆盖：宪法、法律、行政法规、司法解释、部门规章、地方性法规、案例"));
         }).start();
     }
@@ -135,21 +144,37 @@ public class SettingsActivity extends Activity {
     }
 
     private void downloadApk(UpdateManager.AppUpdate u) {
-        try {
-            android.app.DownloadManager dm = (android.app.DownloadManager)
-                    getSystemService(DOWNLOAD_SERVICE);
-            android.app.DownloadManager.Request r =
-                    new android.app.DownloadManager.Request(Uri.parse(u.apkUrl));
-            r.setTitle("中国法律手册 v" + u.versionName);
-            r.setMimeType("application/vnd.android.package-archive");
-            r.setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-            r.setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS,
-                    "中国法律手册-v" + u.versionName + ".apk");
-            dm.enqueue(r);
-            Toast.makeText(this, "已开始下载，完成后自动弹出安装", Toast.LENGTH_LONG).show();
-        } catch (Exception e) {
-            Toast.makeText(this, "下载失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
-        }
+        final ProgressDialog pd = new ProgressDialog(this);
+        pd.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
+        pd.setMax(100);
+        pd.setCancelable(false);
+        pd.setMessage("正在下载新版本…");
+        pd.show();
+        new Thread(() -> {
+            try {
+                File apk = UpdateManager.downloadApk(this, u.apkUrl, (done, total) -> {
+                    if (total > 0) {
+                        final int p = (int) (done * 100 / total);
+                        ui.post(() -> {
+                            pd.setProgress(p);
+                            pd.setMessage("正在下载新版本… " + p + "%（" + fmtMB(done) + " / " + fmtMB(total) + "）");
+                        });
+                    }
+                });
+                ui.post(() -> pd.setMessage("正在准备安装…"));
+                UpdateManager.installApk(this, apk);
+                ui.post(pd::dismiss);
+            } catch (Exception e) {
+                ui.post(() -> {
+                    pd.dismiss();
+                    Toast.makeText(this, "下载失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
+            }
+        }).start();
+    }
+
+    private static String fmtMB(long bytes) {
+        return String.format(Locale.getDefault(), "%.1fMB", bytes / 1024.0 / 1024.0);
     }
 
     /** 在线下载：已内置默认数据包直链，无需手填；留空时回退默认地址。 */

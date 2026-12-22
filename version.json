@@ -3,7 +3,7 @@
   "versionName": "1.0.7",
   "date": "2026-12-22",
   "apkUrl": "https://pingan-sudong.github.io/lawbook-android/lawmanual-webview.apk",
-  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@70212bc/lawmanual-webview.apk",
+  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@ae668ab/lawmanual-webview.apk",
   "changelog": "修复应用内更新：「准备中」卡住与下载超时（原生桥回调协议传错）；新增多通道自动切换与失败自动改用浏览器下载",
   "minVersionCode": 1
 }

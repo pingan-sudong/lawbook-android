@@ -3,7 +3,7 @@
   "versionName": "1.0.6",
   "date": "2026-12-22",
   "apkUrl": "https://pingan-sudong.github.io/lawbook-android/lawmanual-webview.apk",
-  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@lawmanual-webview/lawmanual-webview.apk",
+  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@70212bc/lawmanual-webview.apk",
   "changelog": "数据核验升级：剔除决定/决议/意见/通知/规划等非法规文件与往年旧法；核验发布文号；生成核验报告；元典兜底待核条目",
   "minVersionCode": 1
 }

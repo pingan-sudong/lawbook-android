@@ -86,6 +86,8 @@ def main():
         ('custom-delta.json', os.path.join(ROOT, 'custom-delta.json')),
         ('custom-sources-status.json', os.path.join(ROOT, 'custom-sources-status.json')),
         (os.path.join('data', 'laws.json'), os.path.join(ROOT, 'data', 'laws.json')),
+        (os.path.join('data', 'revision.json'), os.path.join(ROOT, 'data', 'revision.json')),
+        (os.path.join('data', 'sync.json'), os.path.join(ROOT, 'data', 'sync.json')),
     ]
     if check_only:
         print('--check 模式：只校验，不写文件')

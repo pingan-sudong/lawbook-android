@@ -1428,6 +1428,12 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
     if(level==='法律')return true;            // 保留刑法修正案、民法典各编、民法通则等非“决定”类法律文本
     return MAIN_DOC_REG.test(n);
   }
+  // 统一标题键：去掉「中华人民共和国」前缀、末尾年份与标点，避免同一部法以不同写法重复展示
+  function lawTitleKey(t){
+    return String(t||'').replace(/（\d{4}年）|\(\d{4}年\)/g,'')
+      .replace(/中华人民共和国/g,'')
+      .replace(/[\s《》〈〉（）()【】\[\]、，,。.·—\-"'“”‘’]/g,'');
+  }
   // laws: [name,pub,from,level,status,versions,key,cat6,dept]
   const LAWS=D.laws.filter(function(a){return mainDocLooksLikeLaw(a[0],a[3]);})
     .map((a,i)=>({i,n:a[0],pub:a[1],from:a[2],level:a[3],status:a[4],versions:a[5],key:a[6],cat6:a[7]||'法律',dept:a[8]||''}));
@@ -1457,12 +1463,6 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
       if(lv==='地方法规'||lv==='地方性法规')return '地方性法规';
       return '法律';
     }
-    // 统一标题键：去掉「中华人民共和国」前缀与标点，避免同一部法以不同写法重复展示
-    function lawTitleKey(t){
-      return String(t||'').replace(/（\d{4}年）|\(\d{4}年\)/g,'')
-        .replace(/中华人民共和国/g,'')
-        .replace(/[\s《》〈〉（）()【】\[\]、，,。.·—\-"'“”‘’]/g,'');
-    }
     var seenLaw={};
     LAWS.forEach(function(l){seenLaw[lawTitleKey(l.n)+'|'+(l.pub||'')]=1;});
     dt.items.forEach(function(x){
@@ -1485,9 +1485,9 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
   const statusText={current:'现行有效',pending:'尚未生效',modified:'已修改',revised:'已修订',repealed:'已废止',unknown:'—'};
   const CATS=['全部','宪法','法律','行政法规','司法解释','部门规章','地方性法规','司法案例'];
   const DATA_SOURCE='https://pingan-sudong.github.io/lawbook-android';
-  const DATA_API='https://api.github.com/repos/pingan-sudong/lawbook-android/commits?sha=lawmanual-webview&path=web/last_sync.json&per_page=1';
+  // 说明：已不再依赖 api.github.com（国内不可达），同步摘要改走 data/sync.json 多通道
   // 版本真相源：raw 立即生效，Pages 作 CDN 兜底；与 build.gradle 同步
-  const APP_VERSION='1.0.9', APP_VERSION_CODE=10;
+  const APP_VERSION='1.0.10', APP_VERSION_CODE=11;
   const RAW_BASE='https://raw.githubusercontent.com/pingan-sudong/lawbook-android/lawmanual-webview/';
   const VER_RAW=RAW_BASE+'version.json';
   const VER_PAGES=DATA_SOURCE+'/version.json';
@@ -1806,25 +1806,43 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
   async function ensureFulltext(key){return await fetchFulltext(key);}
 
   // ---------- 网络 ----------
-  async function httpGetText(url){
-    if(window.LawBridge&&typeof window.LawBridge.fetch==='function'){
-      return await new Promise((res,rej)=>{
-        const cb='__lawFetch_'+(Math.random().toString(36).slice(2));
-        window[cb]=(ok,a,b)=>{try{delete window[cb];}catch(e){}
-          var body=(typeof a==='string')?a:(typeof b==='string'?b:'');
-          ok?res(body):rej(new Error(body||'网络错误'));};
-        try{window.LawBridge.fetch(url,cb);}catch(e){rej(e);}
-      });
-    }
-    const sep=(url.indexOf('?')>=0?'&':'?');
-    const r=await fetch(url+sep+'t='+Date.now(),{cache:'no-store'});
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    return await r.text();
+  async function httpGetText(url,timeoutMs){
+    var ms=timeoutMs||12000;
+    var run=(async function(){
+      if(window.LawBridge&&typeof window.LawBridge.fetch==='function'){
+        return await new Promise((res,rej)=>{
+          const cb='__lawFetch_'+(Math.random().toString(36).slice(2));
+          window[cb]=(ok,a,b)=>{try{delete window[cb];}catch(e){}
+            var body=(typeof a==='string')?a:(typeof b==='string'?b:'');
+            ok?res(body):rej(new Error(body||'网络错误'));};
+          try{window.LawBridge.fetch(url,cb);}catch(e){rej(e);}
+        });
+      }
+      const sep=(url.indexOf('?')>=0?'&':'?');
+      const r=await fetch(url+sep+'t='+Date.now(),{cache:'no-store'});
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      return await r.text();
+    })();
+    // 任何通道都必须有超时，否则按钮会一直停在「检查中」看起来像点不动
+    return await Promise.race([run,new Promise(function(_,rej){
+      setTimeout(function(){rej(new Error('请求超时'));},ms);
+    })]);
   }
   // 在线数据包真相源：raw 立即生效（规避 Pages CDN 延迟与旧 404 缓存）→ Pages → 同目录
-  async function fetchOnlineJson(rel){
-    try{return await httpGetText(RAW_BASE+rel);}
-    catch(e){return await httpGetText(DATA_SOURCE+'/'+rel);}
+  // 在线数据多通道：jsDelivr（国内可达，优先）→ raw → Pages，任一成功即返回
+  var CDN_BASES=[
+    'https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@lawmanual-webview/',
+    'https://fastly.jsdelivr.net/gh/pingan-sudong/lawbook-android@lawmanual-webview/',
+    'https://gcore.jsdelivr.net/gh/pingan-sudong/lawbook-android@lawmanual-webview/'
+  ];
+  async function fetchOnlineJson(rel,timeoutMs){
+    var bases=CDN_BASES.concat([RAW_BASE,DATA_SOURCE+'/']);
+    var lastErr=null;
+    for(var i=0;i<bases.length;i++){
+      try{return await httpGetText(bases[i]+rel,timeoutMs||7000);}
+      catch(e){lastErr=e;}
+    }
+    throw lastErr||new Error('数据源不可达');
   }
   async function fetchCustomDelta(){
     // APK 内页面位于 assets，相对路径取不到在线法规包；优先 raw/Pages 在线包，失败再回退同目录
@@ -2040,18 +2058,24 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
 
   async function checkDataUpdate(){
     const btn=$('#syncBtn'),hint=$('#syncHint');
-    btn.disabled=true;hint.textContent='检查中…';
+    if(btn)btn.disabled=true;
+    if(hint)hint.textContent='检查中…';
+    try{toast('正在连接数据源…');}catch(e){}
     try{
-      const txt=await httpGetText(DATA_API);
-      const j=JSON.parse(txt);
-      const date=(Array.isArray(j)&&j[0]&&j[0].commit&&j[0].commit.committer&&j[0].commit.committer.date)||'';
-      const remote=date?date.slice(0,10):'';
-      if(remote&&remote>D.updated){hint.textContent='发现新版本 '+remote+'，请更新数据源';}
-      else if(remote){hint.textContent='已是最新（数据源 '+remote+'）';}
-      else{hint.textContent='数据源可用';}
-      $('#syncTime').textContent='本地版本：'+(D.updated||'—')+'　数据源：lawrefbook.github.io';
-    }catch(e){hint.textContent='检查失败：'+(e.message||'网络不可用');}
-    btn.disabled=false;
+      const sync=JSON.parse(await fetchOnlineJson('data/sync.json',8000));
+      const r=await syncNow();
+      const total=(r.custom||0)+(r.added||0)+(r.rev||0);
+      if(hint)hint.textContent='数据源 '+(sync.lastDate||'—')+' · 修订层 '+(sync.revision||'—')+
+        (total?(' · 本次更新 '+total+' 项'):' · 本地已是最新');
+      const st=$('#syncTime');
+      if(st)st.textContent='本地版本：'+(D.updated||'—')+'　数据源：'+(sync.lastDate||'—');
+      try{toast(total?('已更新 '+total+' 项'):'已是最新数据');}catch(e){}
+    }catch(e){
+      const msg=(e&&e.message)?e.message:'网络超时';
+      if(hint)hint.textContent='数据源不可达：'+msg+'（已依次尝试 jsDelivr / raw / Pages 通道）';
+      try{toast('数据源不可达，请检查网络');}catch(e){}
+    }
+    if(btn)btn.disabled=false;
   }
 
   // ---------- 偏好 ----------
@@ -2671,11 +2695,23 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
   function verHideBanner(){var b=$('#verBanner');if(b)b.classList.remove('show');}
   // 版本真相源：优先 raw（立即生效），失败回退 Pages（CDN 兜底）
   async function verFetchManifest(){
-    return JSON.parse(await fetchOnlineJson('version.json'));
+    var v=null,local=appLocalVersion();
+    try{v=JSON.parse(await httpGetText(CDN_BASES[0]+'version.json',7000));}catch(e){}
+    var vc=v?(parseInt(v.versionCode||'0',10)||0):0;
+    if(!v||vc<=local.code){
+      // CDN 可能缓存旧清单，回源 raw 再确认一次，避免误判「已是最新」
+      try{
+        var v2=JSON.parse(await httpGetText(RAW_BASE+'version.json',6000));
+        if(v2&&(parseInt(v2.versionCode||'0',10)||0)>vc)v=v2;
+      }catch(e){}
+      if(!v)v=JSON.parse(await fetchOnlineJson('version.json'));
+    }
+    return v;
   }
   async function appCheckVersion(force){
     var local=appLocalVersion();
     var av=$('#appVer');
+    if(force)verState('正在检查版本…');
     if(av)av.textContent='版本 v'+local.name+(local.native?' · App 版':' · 网页版');
     if(!local.native){
       verState('网页版无需安装升级；法规数据会自动同步。');
@@ -2782,20 +2818,131 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
     }
     return null;
   }
+  // 在线条目合并：同 key 改为「覆盖更新」（连接最新数据库），不再只增不改
   function gbMergeSilent(items){
     if(!Array.isArray(items)||!items.length)return 0;
-    var keys=new Set(LAWS.map(function(x){return x.key;})),added=0;
+    var keys=new Set(LAWS.map(function(x){return x.key;})),changed=0;
     items.forEach(function(raw){
       var a=normalizeLaw(raw);
-      if(!a||!a[0]||!a[6]||keys.has(a[6]))return;
+      if(!a||!a[0]||!a[6])return;
+      if(keys.has(a[6])){
+        var cur=LAWS.filter(function(x){return x.key===a[6];})[0];
+        if(!cur)return;
+        if(a[2]&&cur.from!==a[2]){cur.from=a[2];changed++;}
+        if(a[4]&&cur.status!==a[4]){cur.status=a[4];changed++;}
+        if(a[0]&&cur.n!==a[0]){cur.n=a[0];changed++;}
+        if(a[1]&&cur.pub!==a[1]){cur.pub=a[1];changed++;}
+        return;
+      }
       keys.add(a[6]);
       LAWS.push({i:LAWS.length,n:a[0],pub:a[1],from:a[2],level:a[3],status:a[4],
                  versions:a[5],key:a[6],cat6:a[7],dept:a[8],isDelta:true,
                  sourceName:a[8]||'中国法律手册在线版'});
-      added++;
+      changed++;
     });
-    return added;
+    if(changed)LAWS.forEach(function(x,i){x.i=i;});
+    return changed;
   }
+
+  /* ===== 在线数据修订层：服务端改数据即可修正旧版本，不用重装 App =====
+     drops    删除旧条目（按 key，或 标题+公布日）
+     upserts  覆盖同 key 条目的施行日期/效力状态/标题；没有则补入
+     dedupe   同标题同公布日只保留 keepKey 那一条 */
+  var REV_KEY='law_revision_v2',REV_APPLIED='';
+  function applyRevision(rev){
+    if(!rev||typeof rev!=='object')return 0;
+    var changed=0;
+    (rev.dedupe||[]).forEach(function(g){
+      var t=lawTitleKey(g.t||g.title||''),p=String(g.p||g.pub||''),keep=g.keepKey||g.keep||'';
+      if(!t)return;
+      for(var i=LAWS.length-1;i>=0;i--){
+        var x=LAWS[i];
+        if(lawTitleKey(x.n)===t&&String(x.pub||'')===p&&x.key!==keep){LAWS.splice(i,1);changed++;}
+      }
+    });
+    (rev.drops||[]).forEach(function(d){
+      var key=d.key||d.k||'',t=d.t?lawTitleKey(d.t):'',p=String(d.p||'');
+      if(!key&&!t)return;
+      for(var i=LAWS.length-1;i>=0;i--){
+        var x=LAWS[i];
+        if((key&&x.key===key)||(!key&&t&&lawTitleKey(x.n)===t&&String(x.pub||'')===p)){
+          LAWS.splice(i,1);changed++;
+        }
+      }
+    });
+    (rev.upserts||[]).forEach(function(d){
+      var a=normalizeLaw(d);if(!a||!a[0])return;
+      var t=lawTitleKey(a[0]),p=a[1]||'',key=a[6];
+      var hit=(key&&LAWS.filter(function(x){return x.key===key;})[0])||null;
+      if(!hit)hit=LAWS.filter(function(x){return lawTitleKey(x.n)===t&&String(x.pub||'')===p;})[0]||null;
+      if(hit){
+        if(a[2]&&hit.from!==a[2]){hit.from=a[2];changed++;}
+        if(a[4]&&hit.status!==a[4]){hit.status=a[4];changed++;}
+        if(a[0]&&hit.n!==a[0]){hit.n=a[0];changed++;}
+        if(a[1]&&hit.pub!==a[1]){hit.pub=a[1];changed++;}
+        if(a[7]&&!hit.cat6)hit.cat6=a[7];
+        if(a[8]&&!hit.dept)hit.dept=a[8];
+        return;
+      }
+      var nk=key||('REV/'+t+'/'+p);
+      if(LAWS.some(function(x){return x.key===nk;}))return;
+      LAWS.push({i:LAWS.length,n:a[0],pub:a[1],from:a[2],level:a[3],status:a[4]||'current',
+                 versions:'1',key:nk,cat6:a[7]||a[3]||'法律',dept:a[8]||'',isDelta:true,
+                 sourceName:a[8]||'在线数据修订',officialUrl:d.url||''});
+      changed++;
+    });
+    if(changed)LAWS.forEach(function(x,i){x.i=i;});
+    return changed;
+  }
+  function revStore(rev){
+    try{localStorage.setItem(REV_KEY,JSON.stringify({revision:rev.revision||'',data:rev}));}catch(e){}
+  }
+  function applyRevisionCache(){
+    try{
+      var c=JSON.parse(localStorage.getItem(REV_KEY)||'null');
+      if(c&&c.data){applyRevision(c.data);REV_APPLIED=c.revision||'';}
+    }catch(e){}
+  }
+  async function syncRevision(render){
+    try{
+      var rev=JSON.parse(await fetchOnlineJson('data/revision.json'));
+      if(!rev||!rev.revision||rev.revision===REV_APPLIED)return 0;
+      var n=applyRevision(rev);
+      REV_APPLIED=rev.revision;revStore(rev);   // 整体替换缓存，不叠加旧修订
+      if(n&&render!==false){initStats();renderCurrent();}
+      return n;
+    }catch(e){return 0;}
+  }
+
+  // 一次完整同步：省级法规包 → 官方新增 → 数据修订层（删除旧数据、覆盖修正）
+  async function syncNow(){
+    var res={custom:0,added:0,rev:0,err:''};
+    try{
+      var cpack=JSON.parse(await fetchCustomDelta());
+      var crows=(cpack.items||[]).map(function(d){
+        var a=normalizeLaw(d);if(!a||!a[6])return null;
+        if(d.blocks)FT[a[6]]={title:a[0],url:d.url||'',source:d.source||a[8],blocks:d.blocks};
+        return a;
+      }).filter(Boolean);
+      res.custom=gbMergeSilent(crows);
+      window.__GAP_INFO=cpack.gapInfo||window.__GAP_INFO;
+      try{ydMaybeAutoFill(cpack.gapInfo);}catch(e){}
+    }catch(e){res.err='省级法规包不可达';}
+    try{
+      var arr=JSON.parse(await fetchOnlineJson('data/laws.json'));
+      var news=(Array.isArray(arr)?arr:[]).map(normalizeLaw)
+        .filter(function(a){return a&&a[0]&&a[6]&&mainDocLooksLikeLaw(a[0],a[3]);});
+      res.added=gbMergeSilent(news);
+      try{localStorage.setItem('law_silent_delta',JSON.stringify(news.slice(0,200)));}catch(e){}
+    }catch(e){if(!res.err)res.err='官方增量不可达';}
+    try{res.rev=await syncRevision(false);}catch(e){}
+    if(res.custom||res.added||res.rev){
+      initStats();renderCurrent();
+      try{var nt=gbRenderNotices();if(nt&&nt.length)gbToNotify(nt[0]);}catch(e){}
+    }
+    return res;
+  }
+
   function gbSilentSync(){
     var cached=[];
     try{cached=JSON.parse(localStorage.getItem('law_silent_delta')||'[]');}catch(e){}
@@ -2810,44 +2957,17 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
         var el=$('#syncInd');if(el&&/^已同步/.test(el.textContent))el.textContent='';
       },4000);
     }
-    var guard=setTimeout(function(){finish('离线可用');},18000);
+    var guard=setTimeout(function(){finish('离线可用');},25000);
     if(window.LawBridge&&typeof window.LawBridge.silentSync==='function'){
       try{window.LawBridge.silentSync();}catch(e){}
     }
     (async function(){
       try{
-        var cpack=JSON.parse(await fetchCustomDelta());
-        var crows=(cpack.items||[]).map(function(d){
-          var a=normalizeLaw(d);if(!a||!a[6])return null;
-          if(d.blocks&&!FT[a[6]])FT[a[6]]={title:a[0],url:d.url||'',source:d.source||a[8],blocks:d.blocks};
-          return a;
-        }).filter(Boolean);
-        var cn=gbMergeSilent(crows);
-        if(cn){initStats();renderCurrent();gbRenderNotices();}
-        window.__GAP_INFO=cpack.gapInfo||window.__GAP_INFO;
-        ydMaybeAutoFill(cpack.gapInfo);
-      }catch(e){}
-      try{
-        var txt=await httpGetText(DATA_API);
-        var j=JSON.parse(txt);
-        var date=(Array.isArray(j)&&j[0]&&j[0].commit&&j[0].commit.committer&&j[0].commit.committer.date)||'';
-        var remote=date?date.slice(0,10):'';
-        var added=0;
-        if(remote&&remote>(localStorage.getItem('law_silent_date')||D.updated||'')){
-          var arr=JSON.parse(await fetchOnlineJson('data/laws.json'));
-          var keys=new Set(LAWS.map(function(x){return x.key;}));
-          var news=(Array.isArray(arr)?arr:[]).map(normalizeLaw)
-            .filter(function(a){return a&&a[0]&&a[6]&&!keys.has(a[6])&&mainDocLooksLikeLaw(a[0],a[3]);});
-          if(news.length){
-            added=gbMergeSilent(news);
-            try{localStorage.setItem('law_silent_delta',JSON.stringify(news.slice(0,200)));}catch(e){}
-            if(added){initStats();renderCurrent();var nt=gbRenderNotices();if(nt.length)gbToNotify(nt[0]);}
-          }
-          if(remote)localStorage.setItem('law_silent_date',remote);
-        }
-        var now=new Date(),hh=String(now.getHours()).padStart(2,'0'),mm=String(now.getMinutes()).padStart(2,'0');
+        var r=await syncNow();
         clearTimeout(guard);
-        finish(added?('已同步 · 新增 '+added+' 部 · '+hh+':'+mm):('已同步 · '+hh+':'+mm));
+        var total=(r.custom||0)+(r.added||0)+(r.rev||0);
+        var now=new Date(),hh=String(now.getHours()).padStart(2,'0'),mm=String(now.getMinutes()).padStart(2,'0');
+        finish(total?('已同步 · 更新 '+total+' 项 · '+hh+':'+mm):('已同步 · '+hh+':'+mm));
       }catch(e){
         clearTimeout(guard);
         finish('离线可用');
@@ -2857,6 +2977,7 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
 
   function start(){
     S.fontSize=lsGet('law_fs',1);S.lineHeight=lsGet('law_lh',1);S.theme=lsGet('law_theme','light');
+    applyRevisionCache();
     applyPrefs();csRender();initStats();bind();verBind();switchView('home');gbInitNotices();ydInit();
     setTimeout(function(){ydMaybeAutoFill(window.__GAP_INFO);},1200);
     setTimeout(gbSilentSync,600);

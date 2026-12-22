@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""生成在线数据修订层 web/data/revision.json（旧版 App 也能通过同步修正数据）。
+
+原则：数据与程序分离。以后发现清洗规则/数据有误，只改服务端数据（本文件 + custom-delta.json
++ data/laws.json），已安装的新版 App 同步即可「连上最新数据库、去掉旧数据」，不需要重新发版。
+
+内容：
+  1. base：custom-delta.json（省级法规包）与 data/laws.json（官方新增）的元信息 upsert，
+     用于覆盖旧版内嵌的同 key 条目（施行日期/效力状态/标题等）；
+  2. 人工修订：web/revision-extra.json（可选）里的 drops / upserts / dedupe 原样并入，
+     用于紧急剔除错误条目（如旧版误收的新闻、重复条目）。
+
+revision 由内容哈希生成：内容不变则文件不变，避免每日无意义提交。
+"""
+import hashlib
+import io
+import json
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+WEB = os.path.join(ROOT, 'web')
+OUT_WEB = os.path.join(WEB, 'data', 'revision.json')
+OUT_ROOT = os.path.join(ROOT, 'data', 'revision.json')
+EXTRA = os.path.join(WEB, 'revision-extra.json')
+
+
+def _load(path, default=None):
+    if not os.path.exists(path):
+        return default
+    try:
+        return json.loads(io.open(path, encoding='utf-8').read())
+    except Exception:
+        return default
+
+
+def _upsert_from_custom(item):
+    return {
+        'title': item.get('title', ''),
+        'date': item.get('date') or item.get('pub') or '',
+        'from': item.get('from') or item.get('effective') or '',
+        'status': item.get('status') or 'current',
+        'key': item.get('key', ''),
+        'level': item.get('level') or '地方性法规',
+        'category': item.get('level') or '地方性法规',
+        'source': item.get('source') or '',
+        'url': item.get('url') or '',
+    }
+
+
+def _upsert_from_add(item):
+    return {
+        'title': item.get('title', ''),
+        'date': item.get('date') or '',
+        'from': item.get('from') or item.get('effective') or '',
+        'status': item.get('status') or 'current',
+        'key': item.get('key', ''),
+        'level': item.get('category') or item.get('level') or '法律',
+        'category': item.get('category') or '法律',
+        'source': item.get('source') or '',
+        'url': item.get('url') or '',
+    }
+
+
+def build():
+    upserts, seen = [], set()
+
+    def push(u):
+        if not u.get('title') or not u.get('key'):
+            return
+        k = u['key'] + '|' + u['title']
+        if k in seen:
+            return
+        seen.add(k)
+        upserts.append(u)
+
+    # 官方新增条目（权威修订，优先）
+    add = _load(os.path.join(WEB, 'data', 'laws.json'), []) or []
+    for it in add:
+        if isinstance(it, dict):
+            push(_upsert_from_add(it))
+
+    # 省级法规包：仅元信息，全文仍由 custom-delta.json 下发
+    cpack = _load(os.path.join(WEB, 'custom-delta.json'), {}) or {}
+    for it in cpack.get('items', []) or []:
+        if isinstance(it, dict):
+            push(_upsert_from_custom(it))
+
+    drops, dedupe = [], []
+    extra = _load(EXTRA, {}) or {}
+    for d in extra.get('drops', []) or []:
+        drops.append(d)
+    for g in extra.get('dedupe', []) or []:
+        dedupe.append(g)
+    for u in extra.get('upserts', []) or []:
+        # 人工 upsert 置顶，优先于自动生成
+        if isinstance(u, dict):
+            upserts.insert(0, u)
+
+    body = {
+        'schema': 1,
+        'schemaNote': '在线数据修订层：drops 删除旧条目，upserts 覆盖同 key 字段，dedupe 按标题+公布日去重',
+        'today': None,  # 下方填充
+        'upserts': upserts,
+        'drops': drops,
+        'dedupe': dedupe,
+    }
+    import datetime
+    body['today'] = datetime.date.today().isoformat()
+    raw = json.dumps(body, ensure_ascii=False, sort_keys=True)
+    digest = hashlib.md5(raw.encode('utf-8')).hexdigest()[:10]
+    body['revision'] = '%s-%s' % (body['today'], digest)
+    out = json.dumps(body, ensure_ascii=False, indent=2) + '\n'
+    for p in (OUT_WEB, OUT_ROOT):
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        old = io.open(p, encoding='utf-8').read() if os.path.exists(p) else ''
+        if old != out:
+            io.open(p, 'w', encoding='utf-8').write(out)
+    return body
+
+
+def main():
+    b = build()
+    print('[revision] %s | upserts %d | drops %d | dedupe %d' %
+          (b['revision'], len(b['upserts']), len(b['drops']), len(b['dedupe'])))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

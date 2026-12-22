@@ -261,7 +261,8 @@ def main():
         core_set.add(co.core(x['title']))
         full[key] = {'title': x['title'], 'url': x['url'], 'blocks': blocks}
         added.append({'title': x['title'], 'date': x['date'], 'source': x['source'],
-                      'category': cat, 'url': x['url'], 'key': key, 'hasFulltext': True})
+                      'category': cat, 'url': x['url'], 'key': key, 'hasFulltext': True,
+                      'from': eff, 'status': st})
 
     if added:
         data['updated'] = today
@@ -332,9 +333,29 @@ def main():
     except Exception as e:
         print('[阶段4] 内嵌法规包失败：', e)
 
+    # 阶段 4.5：生成在线数据修订层与同步摘要（旧版 App 靠它覆盖/删除本地旧数据）
+    try:
+        import build_revision
+        rev = build_revision.build()
+        sync_meta = {
+            'lastDate': state.get('lastDate', ''),
+            'gapInfo': gap_info,
+            'revision': rev.get('revision', ''),
+            'upserts': len(rev.get('upserts', [])),
+            'drops': len(rev.get('drops', [])),
+            'dedupe': len(rev.get('dedupe', [])),
+        }
+        os.makedirs(os.path.join(ROOT, 'web', 'data'), exist_ok=True)
+        io.open(os.path.join(ROOT, 'web', 'data', 'sync.json'), 'w', encoding='utf-8').write(
+            json.dumps(sync_meta, ensure_ascii=False, indent=2) + '\n')
+        print('[阶段4.5] 数据修订层', rev.get('revision'), '| upserts', len(rev.get('upserts', [])))
+    except Exception as e:
+        print('[阶段4.5] 生成数据修订层失败（不影响官方源结果）：', e)
+
     # 阶段 5：发布 GitHub Pages 站点根目录副本（Pages source 仅支持 / 或 /docs）
     try:
-        for rel in ('index.html', 'custom-delta.json', 'data/laws.json', 'custom-sources-status.json',
+        for rel in ('index.html', 'custom-delta.json', 'data/laws.json', 'data/revision.json',
+                    'data/sync.json', 'custom-sources-status.json',
                     'version.json', 'news-mentions.json', 'mention-resolved.json', 'quality-report.json'):
             src = os.path.join(ROOT, 'web', rel)
             dst = os.path.join(ROOT, rel)

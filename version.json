@@ -1,0 +1,8 @@
+{
+  "versionCode": 2,
+  "versionName": "1.0.1",
+  "date": "2026-12-22",
+  "apkUrl": "https://pingan-sudong.github.io/lawbook-android/lawmanual-webview.apk",
+  "changelog": "新增 APP 版本更新（自动推送提示 + 手动检查）与一键下载安装；法规数据每日自动同步",
+  "minVersionCode": 1
+}

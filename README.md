@@ -16,6 +16,7 @@
 | 全库浏览 | 约 3.6 万部法规逐条列表 + 分页，按法律 / 行政法规 / 司法解释 / 部门规章 / 地方性法规 / 司法案例分类 |
 | 全文获取 | 全文内置；缺失时优先从 lawrefbook 在线版拉取并缓存，仍缺失则提示并跳转发布机关官方页面 |
 | 每日静默更新 | 打开即后台增量同步，顶部显示「正在更新…」，不阻塞阅读；新法即时可搜可读 |
+| APP 版本更新 | 与法规数据更新分离：`version.json` 为线上真相源（raw 优先、Pages 兜底），**系统自动推送提示**（同版本只提示一次）+ **「检查版本更新」手动检查**；点击后下载 APK 到 `Download/中国法律手册` 并弹系统安装确认，不静默安装 |
 | 新法通知 | 铃铛入口 + 未读角标 + 上方居中下拉气泡；看过一次不再自动弹出；**实际阅读后**条目自动从通知/更新列表消失 |
 | 官方数据源 | 国家法律法规数据库、中国人大网、最高人民法院、最高人民检察院、中国政府网、全国 31 个省级人大官网，以及用户自定义网址 |
 | 自定义数据源 | 用户只需填写网址，系统自动抓取、解析 HTML/PDF 附件、校准日期并生成可检索数据 |
@@ -71,6 +72,8 @@ python3 tools/yuandian.py reset               # 手动解除元典熔断冷却
 ```
 
 Android APK 由 `android/` 工程构建，将 `web/index.html` 复制至 `app/src/main/assets/index.html` 后执行 `./gradlew assembleRelease --offline`。
+
+**发版同步清单（版本真相源单一，三处必须一致）**：改功能后同步更新 `android/app/build.gradle` 的 `versionCode/versionName`、`web/index.html` 内联的 `APP_VERSION/APP_VERSION_CODE`、以及 `web/version.json`（并复制到根目录 `version.json`）；将新 APK 以固定文件名 `lawmanual-webview.apk` 放到 Pages 根目录后推送。验证顺序为 `raw.githubusercontent.com` 真相源 → GitHub Pages（CDN 稍后刷新）。
 
 ## 合规与声明
 

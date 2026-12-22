@@ -306,7 +306,7 @@ def main():
 
     # 阶段 5：发布 GitHub Pages 站点根目录副本（Pages source 仅支持 / 或 /docs）
     try:
-        for rel in ('index.html', 'custom-delta.json', 'data/laws.json', 'custom-sources-status.json'):
+        for rel in ('index.html', 'custom-delta.json', 'data/laws.json', 'custom-sources-status.json', 'version.json'):
             src = os.path.join(ROOT, 'web', rel)
             dst = os.path.join(ROOT, rel)
             if os.path.exists(src):

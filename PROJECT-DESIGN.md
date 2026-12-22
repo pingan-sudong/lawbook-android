@@ -111,6 +111,15 @@ App 内顾客填了 Key 后：
 - 顾客也可随时手动点「立即补缺」，同样受限量与熔断约束；
 - 每次打开 App 显示「正在更新…」但不阻塞正文阅读。
 
+### 4.1 APP 版本更新（与法规数据更新分离）
+
+法规数据更新由每日静默同步完成；APK 程序升级走独立的版本通道，参考法答网的做法：
+
+- **线上真相源**：根目录 `version.json`（同时保留 `web/version.json`），含 `versionCode / versionName / apkUrl / changelog`；检测优先 `raw.githubusercontent.com`，失败回退 GitHub Pages，绕开 Pages CDN 延迟。
+- **两种触发**：① **系统自动推送**——每次打开 App 后台比对版本，发现新版本自动弹出轻量顶部提示条，`law_ver_prompted` 持久化保证同一版本只提示一次；② **手动检查**——设置页「检查版本更新」忽略已提示记录，强制检查并反馈「已是最新 / 发现新版本 / 检查失败」。
+- **下载安装**：`LawBridge.downloadApk` 用系统 `DownloadManager` 下载固定文件名 `lawmanual-webview.apk` 到 `Download/中国法律手册`，完成后弹系统安装确认（声明 `REQUEST_INSTALL_PACKAGES`，不静默安装）。
+- **版本同步纪律**：`build.gradle`、网页内联 `APP_VERSION/APP_VERSION_CODE`、`version.json` 三处必须同步；不使用 `version.js` 一类死文件，避免版本漂移误判。
+
 ## 五、导出引擎
 
 - **Markdown**：按标题、层级、条文直接拼装，保留结构化换行。

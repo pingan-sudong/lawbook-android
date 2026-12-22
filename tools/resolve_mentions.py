@@ -92,17 +92,41 @@ def issuer_consistent(name, fbbm, real_level):
 
 
 def collect_candidates():
-    if not os.path.exists(MENTIONS):
-        return []
-    try:
-        items = json.loads(io.open(MENTIONS, encoding='utf-8').read()).get('items', [])
-    except Exception:
-        return []
+    items = []
+    if os.path.exists(MENTIONS):
+        try:
+            items = json.loads(io.open(MENTIONS, encoding='utf-8').read()).get('items', [])
+        except Exception:
+            items = []
+    # 合并 data quality 报告中「未能确认发布文号、需元典核验」的条目
+    QREP = os.path.join(WEB, 'quality-report.json')
+    if os.path.exists(QREP):
+        try:
+            rep = json.loads(io.open(QREP, encoding='utf-8').read())
+            for m in rep.get('needsYuandian', []):
+                m = dict(m)
+                m['kind'] = m.get('kind') or 'verify'
+                items.append(m)
+        except Exception:
+            pass
+    # 已核验完成（非 pending/error）的名称不再重复消耗元典配额
+    done = set()
+    if os.path.exists(OUT):
+        try:
+            for r in json.loads(io.open(OUT, encoding='utf-8').read()).get('items', []):
+                if r.get('status') not in ('pending', 'error'):
+                    done.add(cs.title_key(r.get('name') or ''))
+        except Exception:
+            pass
     seen, out = set(), []
-    for m in sorted(items, key=lambda x: (x.get('date') or '', x.get('source') or ''), reverse=True):
+    for m in sorted(items, key=lambda x: (0 if x.get('kind') == 'verify' else 1,
+                                          x.get('date') or '', x.get('source') or '')):
         name = (m.get('name') or '').strip()
         k = cs.title_key(name)
-        if not k or k in seen:
+        # 只核验真正的法规名：决定/决议/意见/通知/规划等文件一律不进元典队列
+        if cs.title_form(name) != 'regulation':
+            continue
+        if not k or k in seen or k in done:
             continue
         seen.add(k)
         out.append(m)
@@ -134,7 +158,7 @@ def main(dry=None):
     today = datetime.datetime.now().strftime('%Y-%m-%d')
     results = []
     stats = {'local_hit': 0, 'yuandian_fulltext': 0, 'no_public_fulltext': 0,
-             'yuandian_skipped': 0, 'error': 0, 'added': 0}
+             'not_regulation': 0, 'yuandian_skipped': 0, 'error': 0, 'added': 0}
     yd_queries = 0
     blocked = yd.circuit_blocked(yd.load_circuit()) if not dry else ''
 
@@ -171,9 +195,12 @@ def main(dry=None):
                      or name in (x.get('fgmc') or '')]
             picked = (exact or cands_yd)[:1]
             if not picked:
-                results.append({'name': name, 'status': 'no_public_fulltext', 'source': m.get('source', ''),
-                                'url': m.get('url', ''), 'reason': '元典未检索到对应法规'})
-                stats['no_public_fulltext'] += 1
+                st = 'not_regulation' if m.get('kind') == 'verify' else 'no_public_fulltext'
+                results.append({'name': name, 'status': st, 'kind': m.get('kind', 'mention'),
+                                'source': m.get('source', ''), 'url': m.get('url', ''),
+                                'reason': '元典未检索到对应法规，不能确认为法规' if st == 'not_regulation'
+                                          else '元典未检索到对应法规'})
+                stats[st] += 1
                 continue
             c = picked[0]
             if not has_article_text(c.get('content') or ''):

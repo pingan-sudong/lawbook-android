@@ -12,6 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONF = os.path.join(ROOT, 'custom-sources.json')
 OUT = os.path.join(ROOT, 'web', 'custom-delta.json')
 STATUS_OUT = os.path.join(ROOT, 'web', 'custom-sources-status.json')
+MENTIONS_PATH = os.path.join(ROOT, 'web', 'news-mentions.json')
 UA = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36',
       'Accept': 'text/html,application/xhtml+xml,*/*;q=0.8', 'Accept-Language': 'zh-CN,zh;q=0.9'}
 
@@ -150,33 +151,196 @@ NEWS_TITLE = re.compile(r'[：:]\s*.{0,30}(法治|立法|护航|守护|筑牢|�
 PDF_CHROME = re.compile(r'Thumbnails Document Outline|Current Outline Item|Highlight All')
 
 
-def quality_gate(title, blocks, kind, url=''):
-    """收录质量闸门：只留法规全文与法规性决定，剔除新闻稿、PDF 阅读器界面、人事/程序类文件。"""
-    text = _flat('\n'.join(b.get('x', '') for b in (blocks or [])))
-    if PDF_CHROME.search(text):
-        return False, 'PDF 阅读器界面文本，正文解析失败'
+# ===== 体裁区分：法规 vs 决定/决议 vs 意见/通知/规划等文件 =====
+# 国家层面：法律→主席令；行政法规→国务院令；军事法规→中央军委令；部门规章→部委令；行政法规解释→国务院/部委公告。
+# 地方层面：地方性法规→省/设区市人大常委会公告（第X号）；地方政府规章→省/设区市人民政府令（第X号）。
+# 决定/决议、意见、通知、规划、方案、报告、批复等不属于法规全文，一律不进入法规库。
+DECISION_TITLE = re.compile(r'(?:关于.{0,120}的)?(?:决定|决议)(?:（.*）|\(.*\))?$')
+OPINION_TITLE = re.compile(r'(?:意见|指导意见|实施意见|若干意见)(?:（.*）|\(.*\))?$')
+NOTICE_TITLE = re.compile(r'(?:通知|通报|公告|通告|批复|函|复函|答复)(?:（.*）|\(.*\))?$')
+PLAN_TITLE = re.compile(r'(?:规划|计划|方案|纲要|要点|清单|目录|指引|指南|标准|工作规则|议事规则|会议规则)(?:（.*）|\(.*\))?$')
+REPORT_TITLE = re.compile(r'(?:报告|说明|汇报|总结|审议意见|审查意见|建议)(?:（.*）|\(.*\))?$')
+PARTY_TITLE = re.compile(r'^中国共产党|^中共中央|^中央党内法规')
+REG_TITLE = re.compile(r'(?:条例|规定|办法|细则|规则|准则|守则|章程|解释|法)(?:（.*）|\(.*\))?$')
+FORM_LABELS = {'decision': '决定/决议', 'opinion': '意见', 'notice': '通知/公告/批复等文件',
+               'plan': '规划/方案/工作规则等文件', 'report': '报告/说明', 'party': '党内法规',
+               'other': '其他非法规文件', 'regulation': '法规'}
+
+DOCNO_RULES = [
+    ('主席令', re.compile(r'中华人民共和国主席令|主席令\s*[〔\[（(]?\s*第?\s*[一二三四五六七八九十百零\d]+')),
+    ('国务院令', re.compile(r'国务院令\s*[〔\[（(]?\s*第?\s*[一二三四五六七八九十百零\d]+')),
+    ('中央军委令', re.compile(r'(?:中央军事委员会|中央军委)(?:主席)?令')),
+    ('部委令', re.compile(r'[\u4e00-\u9fa5]{2,12}(?:部|总局|总署|委员会)令\s*[〔\[（(]?\s*第?\s*[一二三四五六七八九十百零\d]+')),
+    ('地方人大常委会公告', re.compile(r'(?:人民代表大会常务委员会|人大常委会)公告|公告\s*[（(〔\[]?\s*第?\s*[一二三四五六七八九十百零\d]+\s*号')),
+    ('地方政府令', re.compile(r'[\u4e00-\u9fa5]{2,12}(?:省|自治区|市|自治州|县)?人民政府令')),
+]
+
+
+def title_form(title):
+    """仅按标题体裁判定文件性质，返回 regulation/decision/opinion/notice/plan/report/party/other。"""
+    t = (title or '').strip()
+    if not t:
+        return 'other'
+    if PARTY_TITLE.search(t):
+        return 'party'
+    # 新闻/栏目/新媒体标题不是法规名（“码住”“要立法”“法律法规丨”等）
+    if (NEWS_TITLE.search(t) or '丨' in t or '｜' in t
+            or re.search(r'码住|要立法|新规定|一图|速看|收藏|重磅|最新|解读|观察|盘点|点赞|划重点', t)):
+        return 'other'
+    if DECISION_TITLE.search(t):
+        return 'decision'
+    if OPINION_TITLE.search(t):
+        return 'opinion'
+    if NOTICE_TITLE.search(t):
+        return 'notice'
+    if PLAN_TITLE.search(t):
+        return 'plan'
+    if REPORT_TITLE.search(t):
+        return 'report'
+    if REG_TITLE.search(t):
+        return 'regulation'
+    return 'other'
+
+
+def detect_promulgation(title, blocks):
+    """识别公布形式/文号：主席令、国务院令、中央军委令、部委令、地方人大常委会公告、地方政府令。"""
+    head = _flat((title or '') + '\n' + '\n'.join(b.get('x', '') for b in (blocks or [])[:12]))[:4000]
+    for form, pat in DOCNO_RULES:
+        m = pat.search(head)
+        if m:
+            return form, m.group(0)[:50]
+    if re.search(r'人民代表大会常务委员会|人大常委会', head):
+        return '人大常委会（正文未带公告号）', ''
+    if re.search(r'(?:省|自治区|自治州|市|县)人民政府', head):
+        return '人民政府（正文未带政府令号）', ''
+    return '未见发布文号', ''
+
+
+def _promulgation_ok(form, level, source):
+    """发布形式与效力层级是否匹配（地方性法规须人大常委会公告/人大来源）。"""
+    level = level or ''
+    src = source or ''
+    if form in ('主席令',) and ('地方' in level or '人大' in src):
+        return False, '主席令属法律，与地方性法规来源冲突'
+    if form == '国务院令' and ('地方性法规' in level and '人大' in src):
+        return False, '国务院令属行政法规，非地方性法规'
+    if form == '中央军委令' and '军事法规' not in level:
+        return False, '中央军委令属军事法规，与当前层级不符'
+    if form == '未见发布文号':
+        # 官网人大/政府/部委来源且正文完整时可放宽，但标注待核
+        if any(k in src for k in ('人大', '国防部', '政府', '司法部', '国务院')) or '军委' in src:
+            return True, '来源为官方网站，但正文未见公告/令文号，待核'
+        return False, '无发布机关与文号，无法确认法规效力'
+    return True, ''
+
+
+def fresh_floor(today=None):
+    """新增规范围：默认当年 1 月 1 日（可用环境变量 LAW_MIN_DATE=YYYY-MM-DD 覆盖）。"""
+    fixed = (os.environ.get('LAW_MIN_DATE') or '').strip()
+    if re.fullmatch(r'20\d\d-\d\d-\d\d', fixed):
+        return fixed
+    y = (today or datetime.date.today().isoformat())[:4]
+    try:
+        y = int(y)
+    except Exception:
+        y = datetime.date.today().year
+    return f'{y}-01-01'
+
+
+def is_within_window(date, today=None):
+    """公布日期须落在新增窗口内（否则视为旧法/旧文件，不算新法规）。"""
+    d = (date or '').strip()
+    if not re.fullmatch(r'20\d\d-\d\d-\d\d', d):
+        return False
+    return d >= fresh_floor(today)
+
+
+_MAIN_TITLES = None
+
+
+def load_main_titles():
+    """读取内置主库（index.html 的 __DATA_B64）标题集合，用于判断是否开源库中已有。"""
+    global _MAIN_TITLES
+    if _MAIN_TITLES is not None:
+        return _MAIN_TITLES
+    titles = set()
+    try:
+        p = os.path.join(ROOT, 'web', 'index.html')
+        html_s = io.open(p, encoding='utf-8', errors='ignore').read()
+        m = re.search(r'window\.__DATA_B64="([^"]+)"', html_s)
+        if m:
+            import base64, gzip
+            d = json.loads(gzip.decompress(base64.b64decode(m.group(1))).decode('utf-8'))
+            laws = d.get('laws') if isinstance(d, dict) else d
+            for x in laws or []:
+                if isinstance(x, list) and x and isinstance(x[0], str):
+                    titles.add(x[0])
+                elif isinstance(x, dict) and (x.get('name') or x.get('title')):
+                    titles.add(x.get('name') or x.get('title'))
+    except Exception:
+        pass
+    _MAIN_TITLES = {title_key(t) for t in titles if t}
+    return _MAIN_TITLES
+
+
+def in_main_db(title):
+    k = title_key(title)
+    if not k:
+        return False
+    mt = load_main_titles()
+    if not mt:
+        return False
+    if k in mt:
+        return True
+    core = re.sub(r'^(?:[\u4e00-\u9fa5]{2,10}(?:省|自治区|市|自治州))', '', k)
+    return bool(core and core in mt)
+
+
+def judge_doc(title, blocks, date='', level='', source='', today=None):
+    """统一裁决：返回 (是否可入法规库, 原因/说明, 元信息)。
+
+    规则（按顺序）：
+      1. 标题体裁必须是法规（条例/规定/办法/细则/规则/解释/法等），决定/决议/意见/通知/规划/报告一律剔除；
+      2. 正文须含 ≥2 处「第×条/第×章」；
+      3. 公布日期必须落在新增窗口（默认本年度）内，否则是旧法/旧文件；
+      4. 公布形式须符合层级（人大公告/政府令/部委令/国务院令/中央军委令/主席令）。
+    """
+    form = title_form(title)
+    if form != 'regulation':
+        return False, f'非法规体裁：{FORM_LABELS.get(form, form)}', {'code': 'non_regulation', 'form': form}
     if JUNK_TITLE.search(title or ''):
-        return False, '人事任免/会议程序/预算规划类文件，非法规'
+        return False, '人事任免/会议程序/预算规划类文件，非法规', {'code': 'junk'}
     if NEWS_TITLE.search(title or ''):
-        return False, '新闻标题句式'
-    if kind == 'law_fulltext':
-        if not re.search(r'(条例|规定|办法|细则|规则|决定|决议|解释|批复|通则|准则)(（.*）|\(.*\))?$', (title or '').strip()):
-            return False, '标题非法规命名'
-        n = len(ARTICLE_CLAUSE.findall(text))
-        if n < 2:
-            return False, f'条文数仅 {n} 条，不足以构成法规全文'
-        return True, ''
-    if kind == 'law_decision':
-        if re.search(r'修改|废止|批准', title or ''):
-            return True, ''
-        # 其他重大事项决定/决议仅保留含实质规范内容的
-        if len(text) >= 400 and re.search(r'决定|决议', title or ''):
-            return True, ''
-        return False, '决定/决议内容过于简单，非规范性文件'
-    return False, '无法确认是法规全文或法规性决定'
+        return False, '新闻标题句式', {'code': 'news_title'}
+    text = _flat('\n'.join(b.get('x', '') for b in (blocks or [])))
+    n = len(ARTICLE_CLAUSE.findall(text))
+    if n < 2:
+        return False, f'条文数仅 {n} 条，不构成法规全文', {'code': 'short_text'}
+    if not date:
+        return False, '缺少公布日期，无法判定是否新增法规', {'code': 'no_date'}
+    if not is_within_window(date, today):
+        return False, f'公布日期 {date} 早于 {fresh_floor(today)}，不属新增法规（历史/旧法）', {'code': 'stale', 'date': date}
+    prom, ev = detect_promulgation(title, blocks)
+    okp, pnote = _promulgation_ok(prom, level, source)
+    if not okp:
+        return False, f'{pnote}（检出：{prom}{"·" + ev if ev else ""}）', {'code': 'promulgation', 'prom': prom}
+    note = pnote
+    if prom == '未见发布文号':
+        note = '来源为官网，正文未见公告/令文号（待元典核验）'
+    return True, note, {'code': 'ok', 'prom': prom, 'docNo': ev, 'inMain': in_main_db(title), 'date': date}
 
 
-def purge_invalid_docs(items, mentions=None):
+def quality_gate(title, blocks, kind, url='', date='', level='地方性法规', source='', today=None):
+    """收录质量闸门：只收法规全文；决定/决议/意见/通知/规划与旧日期文件一律剔除。"""
+    if kind in ('news', 'unknown'):
+        return False, '新闻通稿或无法确认正文性质，非法规'
+    if kind in ('law_decision', 'non_regulation'):
+        return False, f'非法规体裁：{FORM_LABELS.get(title_form(title), "决定/决议")}'
+    ok, why, info = judge_doc(title, blocks, date=date, level=level, source=source, today=today)
+    return ok, why
+
+
+def purge_invalid_docs(items, mentions=None, today=None):
     """【错误识别清理】批量复核已有/历史条目，删除新闻通稿、栏目页、人事程序件、PDF 界面文本等非法律法规。
 
     返回 (保留条目, 剔除条目)。每次更新都会对上一版数据执行，确保旧版里误收的新闻被自动清空；
@@ -191,25 +355,34 @@ def purge_invalid_docs(items, mentions=None):
             removed.append({'title': x.get('title', ''), 'reason': '标题无法识别为法规名称'})
             continue
         kind, why, mentioned = classify_doc(title, title, blocks, url)
+        info = {}
         if kind in ('news', 'unknown'):
-            ok, reason = False, why
+            ok, reason, info = False, why, {'code': 'news'}
+        elif kind == 'non_regulation':
+            ok, reason, info = False, why, {'code': 'non_regulation'}
         else:
-            ok, reason = quality_gate(title, blocks, kind, url)
+            date = x.get('date') or pub_from_notice(blocks) or ''
+            ok, reason, info = judge_doc(title, blocks, date=date, level=x.get('level', '地方性法规'),
+                                         source=x.get('source', ''), today=today)
             if ok:
                 iok, inote = verify_issuer(title, blocks, x.get('level', '地方性法规'), x.get('source', ''), kind)
                 if not iok:
-                    ok, reason = False, inote
+                    ok, reason, info = False, inote, {'code': 'issuer'}
                 else:
                     x['issuerNote'] = inote
+                    x['promulgation'] = info.get('prom', '')
+                    x['inMain'] = info.get('inMain')
         if ok:
             x['title'] = title
             kept.append(x)
         else:
-            removed.append({'title': title, 'reason': reason})
-            if mentions is not None:
+            removed.append({'title': title, 'reason': reason, 'code': info.get('code', 'other'),
+                            'date': x.get('date', ''), 'source': x.get('source', '')})
+            # 只有新闻/无法确认性质的条目才转元典核验；决定/旧日期等清晰类型不浪费配额
+            if mentions is not None and info.get('code') in ('news', 'news_title', 'no_date'):
                 mentions.append({'name': mentioned or title, 'title': title,
                                  'source': x.get('source', ''), 'url': url,
-                                 'date': x.get('date', ''), 'reason': reason})
+                                 'date': x.get('date', ''), 'reason': reason, 'kind': 'verify'})
     return kept, removed
 
 
@@ -220,6 +393,9 @@ def classify_doc(title, raw_title, blocks, url=''):
       - kind: 'law_fulltext' | 'law_decision' | 'news' | 'unknown'
       - mentioned: 从新闻标题/正文抽出的法规正式名称（供后续检索核实与元典兜底）
     """
+    form = title_form(title)
+    if form in ('decision', 'opinion', 'notice', 'plan', 'report', 'party'):
+        return 'non_regulation', f'非法规体裁：{FORM_LABELS.get(form, form)}', ''
     text = _flat('\n'.join(b['x'] for b in (blocks or [])))
     clauses = len(ARTICLE_CLAUSE.findall(text)) + len(CHAPTER_HEAD.findall(text))
     if clauses >= 2:
@@ -586,6 +762,8 @@ def fetch_one(src):
             if not title:
                 continue
             kind, why, mentioned = classify_doc(title, l.get('raw_title') or l['title'], d['blocks'], l['url'])
+            if kind == 'non_regulation':
+                continue   # 决定/决议/意见/通知/规划等：明确不是法规，不占元典配额
             if kind == 'unknown':
                 body_len = sum(len(b['x']) for b in d['blocks'])
                 if body_len >= 800 and not NEWS_PAT.search(l.get('raw_title') or ''):
@@ -598,11 +776,11 @@ def fetch_one(src):
                 mentions.append({'name': mentioned or title, 'title': title, 'source': name,
                                  'url': l['url'], 'date': d['date'] or '', 'reason': why})
                 continue
-            qok, qwhy = quality_gate(title, d['blocks'], kind, l['url'])
+            early_pub = pub_from_notice(d['blocks']) or d['date'] or ''
+            qok, qwhy = quality_gate(title, d['blocks'], kind, l['url'], date=early_pub,
+                                     level=level, source=name)
             if not qok:
-                mentions.append({'name': mentioned or title, 'title': title, 'source': name,
-                                 'url': l['url'], 'date': d['date'] or '', 'reason': qwhy})
-                continue
+                continue   # 体裁/日期/文号不符：直接剔除，不再当“新闻提及”消耗配额
             ok, issuer_note = verify_issuer(title, d['blocks'], level, name, kind)
             if not ok:
                 mentions.append({'name': mentioned or title, 'title': title, 'source': name,
@@ -623,6 +801,47 @@ def fetch_one(src):
     return name, items, len(dedup), errs, mentions
 
 
+def write_quality_report(all_dropped, kept, generated=None, extra=None):
+    """写出数据核验报告：逐条记录剔除原因与保留统计，便于追溯。"""
+    import collections
+    generated = generated or datetime.datetime.now().strftime('%Y-%m-%d')
+    # 与上一版报告合并，保留历史已清空条目，便于追溯（同一标题+原因只记一次）
+    qpath = os.path.join(ROOT, 'web', 'quality-report.json')
+    prev_items = []
+    if os.path.exists(qpath):
+        try:
+            prev_items = json.loads(io.open(qpath, encoding='utf-8').read()).get('items', [])
+        except Exception:
+            prev_items = []
+    merged, mseen = [], set()
+    for d in list(prev_items) + list(all_dropped):
+        k = (d.get('title') or '') + '|' + (d.get('code') or '')
+        if k in mseen:
+            continue
+        mseen.add(k)
+        merged.append(d)
+    cnt = collections.Counter(d.get('code', 'other') for d in merged)
+    labels = {'non_regulation': '决定/决议/意见/通知/规划等非法规体裁', 'stale': '公布日期早于新增窗口（旧法/旧文件）',
+              'no_date': '缺少公布日期', 'short_text': '条文不足（非法规正文）', 'promulgation': '发布形式/文号与层级不符',
+              'issuer': '发布机关校验不符', 'junk': '人事任免/会议程序/预算规划', 'news': '新闻通稿',
+              'news_title': '新闻标题', 'other': '其他'}
+    needs = [{'name': x.get('title', ''), 'date': x.get('date', ''), 'source': x.get('source', ''),
+              'url': x.get('url', ''), 'reason': '未能从正文确认发布文号（人大公告/政府令），待元典核验',
+              'kind': 'verify'}
+             for x in (kept or []) if (x.get('promulgation') or '').startswith('未见发布文号')]
+    rep = {'generated': generated, 'kept': len(kept), 'dropped': len(all_dropped),
+           'totalDropped': len(merged),
+           'byCode': [{'code': k, 'label': labels.get(k, k), 'count': v} for k, v in cnt.most_common()],
+           'windowStart': fresh_floor(generated), 'needsYuandian': needs,
+           'items': merged[:800]}
+    if extra:
+        rep.update(extra)
+    p = os.path.join(ROOT, 'web', 'quality-report.json')
+    io.open(p, 'w', encoding='utf-8').write(json.dumps(rep, ensure_ascii=False, indent=2))
+    print('核验报告:', '保留 %d 条，剔除 %d 条 → %s' % (len(kept), len(all_dropped),
+          ', '.join('%s:%d' % (labels.get(k, k), v) for k, v in cnt.most_common())))
+
+
 def purge_only():
     """只清洗现有 custom-delta.json，不联网抓取。"""
     if not os.path.exists(OUT):
@@ -633,9 +852,22 @@ def purge_only():
     kept, removed = purge_invalid_docs(d.get('items', []), mentions)
     d['items'], d['count'] = kept, len(kept)
     io.open(OUT, 'w', encoding='utf-8').write(json.dumps(d, ensure_ascii=False))
+    write_quality_report(removed, kept)
+    # 同步清理 news-mentions 中的决策/意见/通知类误收候选
+    if os.path.exists(MENTIONS_PATH):
+        try:
+            md = json.loads(io.open(MENTIONS_PATH, encoding='utf-8').read())
+            mitems = md.get('items', [])
+            mkept = [m for m in mitems if title_form(m.get('name') or '') == 'regulation']
+            if len(mkept) != len(mitems):
+                md['items'], md['count'] = mkept, len(mkept)
+                io.open(MENTIONS_PATH, 'w', encoding='utf-8').write(json.dumps(md, ensure_ascii=False))
+                print(f'清理待核验候选：{len(mitems)} -> {len(mkept)} 条')
+        except Exception:
+            pass
     print(f'已清空 {len(removed)} 条错误识别条目，保留 {len(kept)} 条')
     for r in removed[:20]:
-        print('  -', r['title'][:60], '|', r['reason'][:40])
+        print('  -', r['title'][:60], '|', r['reason'][:50])
 
 
 def main():
@@ -675,7 +907,7 @@ def main():
     if cleaned:
         print(f'清洗历史标题: {cleaned} 条')
     # 【自动清空旧版误收】历史条目逐条复核，删除新闻通稿/栏目页/人事程序件/PDF 界面文本
-    kept_prev, dropped_prev = purge_invalid_docs(prev, all_mentions)
+    kept_prev, dropped_prev = purge_invalid_docs(prev, all_mentions, today=datetime.date.today().isoformat())
     if dropped_prev:
         print(f'清空旧版错误识别条目：{len(dropped_prev)} 条（新闻通稿/非法规/发布机关不符）')
     merged = {x['key']: x for x in kept_prev}
@@ -694,7 +926,7 @@ def main():
         seen.add(k)
         uniq.append(x)
     # 写盘前再统一过一遍清理闸门，确保任何来源的新闻/错收条目都不会进入新版数据包
-    uniq, dropped_final = purge_invalid_docs(uniq, all_mentions)
+    uniq, dropped_final = purge_invalid_docs(uniq, all_mentions, today=datetime.date.today().isoformat())
     if dropped_final:
         print(f'写盘前复核：再清空 {len(dropped_final)} 条非法规条目')
     # 效力核验：公布日期（公告口径）、施行日期、未生效状态，以及条文明确废止旧法的关系
@@ -704,6 +936,9 @@ def main():
         x['date'] = pub
         x['from'] = extract_effective(x.get('blocks') or [], pub) or x.get('from') or ''
         x['status'] = law_status(x.get('from') or '', pub, today)
+        prom, ev = detect_promulgation(x['title'], x.get('blocks') or [])
+        x['promulgation'] = prom
+        x['inMain'] = in_main_db(x['title'])
     by_key = {title_key(x['title']): x for x in uniq}
     repeals = []
     for x in uniq:
@@ -741,14 +976,22 @@ def main():
             prev_m = []
     mseen, mentions = set(), []
     for m in prev_m + all_mentions:
-        k = title_key(m.get('name') or '') + '|' + (m.get('url') or '')
-        if k in mseen or not (m.get('name') or '').strip():
-            continue
+        nm = (m.get('name') or '').strip()
+        k = title_key(nm) + '|' + (m.get('url') or '')
+        if k in mseen or not nm or title_form(nm) != 'regulation':
+            continue   # 只保留新闻中提及的真正法规名，决定/意见/通知等不再入队
         mseen.add(k)
         mentions.append(m)
     io.open(MENTIONS, 'w', encoding='utf-8').write(
         json.dumps({'generated': today, 'count': len(mentions), 'items': mentions}, ensure_ascii=False))
     ok_sites = sum(1 for s in status if s['ok'] > 0)
+    for x in uniq:
+        if (x.get('promulgation') or '').startswith('未见发布文号'):
+            all_mentions.append({'name': x['title'], 'title': x['title'], 'source': x.get('source', ''),
+                                 'url': x.get('url', ''), 'date': x.get('date', ''),
+                                 'reason': '未能确认发布文号，待元典核验', 'kind': 'verify'})
+    write_quality_report(dropped_prev + dropped_final, uniq,
+                         extra={'sources': len(sources), 'sourcesOk': ok_sites})
     print(f'完成：{ok_sites}/{len(sources)} 站成功，共 {len(uniq)} 部地方性法规，{os.path.getsize(OUT)} bytes')
 
 

@@ -42,7 +42,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if [ -n "$(git status --porcelain)" ]; then
-            git add web/ index.html custom-delta.json data/laws.json custom-sources-status.json version.json news-mentions.json mention-resolved.json
+            git add web/ index.html custom-delta.json data/laws.json custom-sources-status.json version.json news-mentions.json mention-resolved.json quality-report.json
             git commit -m "daily: 官方源法规增量同步 $(date -u +%Y-%m-%d)"
             git push origin lawmanual-webview
           else

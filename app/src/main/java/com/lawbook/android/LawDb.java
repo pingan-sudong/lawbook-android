@@ -208,11 +208,24 @@ public class LawDb {
         }
     }
 
+    private java.util.Set<String> columns() {
+        java.util.Set<String> s = new java.util.HashSet<>();
+        Cursor cc = open().rawQuery("PRAGMA table_info(laws)", null);
+        while (cc.moveToNext()) s.add(cc.getString(1));
+        cc.close();
+        return s;
+    }
+
     public Law byId(long id) {
         Cursor c = null;
         try {
-            c = open().rawQuery("SELECT _id,title,level,category,office,doc_number,publish,effective,abolish_date,status,note,content FROM laws WHERE _id=?",
-                    new String[]{String.valueOf(id)});
+            java.util.Set<String> cols = columns();
+            StringBuilder sql = new StringBuilder(
+                    "SELECT _id,title,level,category,office,doc_number,publish,effective,abolish_date,status,note,content");
+            if (cols.contains("has_content")) sql.append(",has_content");
+            if (cols.contains("source_url")) sql.append(",source_url");
+            sql.append(" FROM laws WHERE _id=?");
+            c = open().rawQuery(sql.toString(), new String[]{String.valueOf(id)});
             if (c.moveToFirst()) {
                 Law l = new Law();
                 l.id = c.getLong(0);
@@ -227,6 +240,10 @@ public class LawDb {
                 l.status = nvl(c.getString(9));
                 l.note = nvl(c.getString(10));
                 l.content = nvl(c.getString(11));
+                int hi = c.getColumnIndex("has_content");
+                l.hasContent = hi < 0 || c.getInt(hi) != 0;
+                int si = c.getColumnIndex("source_url");
+                l.sourceUrl = si < 0 ? "" : nvl(c.getString(si));
                 return StatusHelper.normalize(l);
             }
         } catch (Exception e) {

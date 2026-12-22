@@ -32,6 +32,7 @@ public class ReaderActivity extends Activity {
 
     private TextView tvTitle, tvStatus, tvOffice, tvDocNumber, tvPublish, tvEffective,
             tvAbolish, tvNote, tvBody, tvPage, btnPrev, btnNext;
+    private TextView placeholderBox, tvPlaceholder, btnOpenSite;
     private ScrollView scroll;
 
     @Override
@@ -53,6 +54,9 @@ public class ReaderActivity extends Activity {
         btnPrev = findViewById(R.id.btnPrevPage);
         btnNext = findViewById(R.id.btnNextPage);
         scroll = findViewById(R.id.scroll);
+        placeholderBox = findViewById(R.id.placeholderBox);
+        tvPlaceholder = findViewById(R.id.tvPlaceholder);
+        btnOpenSite = findViewById(R.id.btnOpenSite);
 
         try {
             fontSp = Integer.parseInt(App.pref(App.KEY_FONT, "17"));
@@ -106,6 +110,11 @@ public class ReaderActivity extends Activity {
             tvNote.setVisibility(View.GONE);
         }
 
+        if (!l.hasContent) {
+            showPlaceholder(l);
+            return;
+        }
+
         doc = MarkdownUtil.parse(l.content);
         pages = doc.paginate(PAGE_BUDGET);
         int saved = 0;
@@ -123,6 +132,29 @@ public class ReaderActivity extends Activity {
         } else {
             tv.setText(label + value);
             tv.setVisibility(View.VISIBLE);
+        }
+    }
+
+    /** 标题占位态：隐藏正文与翻页，提示并提供官网原文入口。 */
+    private void showPlaceholder(Law l) {
+        tvBody.setVisibility(View.GONE);
+        placeholderBox.setVisibility(View.VISIBLE);
+        btnPrev.setVisibility(View.GONE);
+        btnNext.setVisibility(View.GONE);
+        tvPage.setVisibility(View.GONE);
+        if (!TextUtils.isEmpty(l.sourceUrl)) {
+            btnOpenSite.setVisibility(View.VISIBLE);
+            btnOpenSite.setOnClickListener(v -> openSite(l.sourceUrl));
+        } else {
+            btnOpenSite.setVisibility(View.GONE);
+        }
+    }
+
+    private void openSite(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (Exception e) {
+            Toast.makeText(this, "没有可打开链接的浏览器", Toast.LENGTH_LONG).show();
         }
     }
 
@@ -173,6 +205,10 @@ public class ReaderActivity extends Activity {
 
     private void showDownloadDialog() {
         if (law == null) return;
+        if (!law.hasContent) {
+            Toast.makeText(this, "本条暂无正文，暂不支持导出", Toast.LENGTH_SHORT).show();
+            return;
+        }
         new AlertDialog.Builder(this)
                 .setTitle("导出全文")
                 .setItems(new String[]{"Markdown（.md）", "PDF（.pdf）"}, (d, which) -> export(which == 0))

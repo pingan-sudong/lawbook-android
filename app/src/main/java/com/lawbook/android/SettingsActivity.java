@@ -22,6 +22,7 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.text.NumberFormat;
+import java.util.Collections;
 import java.util.Locale;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -152,7 +153,7 @@ public class SettingsActivity extends Activity {
         pd.show();
         new Thread(() -> {
             try {
-                File apk = UpdateManager.downloadApk(this, u.apkUrl, (done, total) -> {
+                File apk = UpdateManager.downloadApk(this, u.apkUrls, (done, total) -> {
                     if (total > 0) {
                         final int p = (int) (done * 100 / total);
                         ui.post(() -> {
@@ -202,7 +203,7 @@ public class SettingsActivity extends Activity {
         pd.show();
         new Thread(() -> {
             try {
-                File db = UpdateManager.downloadDataPack(this, url, (done, totalSize) -> {
+                File db = UpdateManager.downloadDataPack(this, Collections.singletonList(url), (done, totalSize) -> {
                     if (totalSize > 0) {
                         final int p = (int) (done * 100 / totalSize);
                         ui.post(() -> pd.setProgress(p));

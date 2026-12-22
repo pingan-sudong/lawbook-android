@@ -8,11 +8,14 @@ import android.net.ConnectivityManager;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -25,6 +28,7 @@ public class UpdateManager {
         public String versionName = "";
         public String changelog = "";
         public String apkUrl = "";
+        public List<String> apkUrls = new ArrayList<>();
         public boolean force;
         // —— 数据包清单字段 ——
         public String dataVersion = "";
@@ -62,9 +66,23 @@ public class UpdateManager {
         u.versionName = o.optString("versionName", "");
         u.changelog = o.optString("changelog", "");
         u.apkUrl = o.optString("apkUrl", "");
+        u.apkUrls = toStringList(o.optJSONArray("apkUrls"), u.apkUrl);
         u.force = o.optBoolean("force", false);
-        if (u.versionCode <= 0 || u.apkUrl.length() == 0) throw new Exception("清单字段不完整");
+        if (u.versionCode <= 0 || u.apkUrls.isEmpty()) throw new Exception("清单字段不完整");
         return u;
+    }
+
+    /** 读取 URL 数组；缺省时用单个兜底地址。 */
+    private static List<String> toStringList(JSONArray arr, String fallback) {
+        List<String> list = new ArrayList<>();
+        if (arr != null) {
+            for (int i = 0; i < arr.length(); i++) {
+                String s = arr.optString(i, "");
+                if (s.startsWith("http")) list.add(s);
+            }
+        }
+        if (list.isEmpty() && fallback != null && fallback.startsWith("http")) list.add(fallback);
+        return list;
     }
 
     /** 当前是否处于 Wi-Fi（或有线）网络；用于仅 Wi-Fi 后台下载判断。 */
@@ -100,7 +118,8 @@ public class UpdateManager {
         JSONObject o = fetchManifest(c);
         String dataVersion = o.optString("dataVersion", "");
         String dataUrl = o.optString("dataUrl", "");
-        if (dataVersion.length() == 0 || dataUrl.length() == 0) {
+        List<String> dataUrls = toStringList(o.optJSONArray("dataUrls"), dataUrl);
+        if (dataVersion.length() == 0 || dataUrls.isEmpty()) {
             return null; // 清单未提供数据包，不更新
         }
         String saved = App.pref(App.KEY_DATA_VERSION,
@@ -111,7 +130,7 @@ public class UpdateManager {
         if (App.prefBool(App.KEY_WIFI_ONLY, true) && !isWifiOrUnmetered(c)) {
             return null; // 蜂窝网络，跳过后台下载
         }
-        File db = downloadDataPack(c, dataUrl, p);
+        File db = downloadDataPack(c, dataUrls, p);
         if (o.optInt("dataCount", 0) > 0) {
             int n = countRows(db);
             int expect = o.optInt("dataCount", 0);
@@ -125,15 +144,30 @@ public class UpdateManager {
         return r;
     }
 
-    /** 下载并校验数据包（支持 .zip 或直接 .db） */
-    public static File downloadDataPack(Context c, String url, NetUtil.Progress p) throws Exception {
+    /** 按顺序尝试多个下载地址，前一源失败或文件不完整再换下一个；全部失败抛最后异常。 */
+    private static File downloadFirst(List<String> urls, File dest, NetUtil.Progress p, long minBytes) throws Exception {
+        Exception last = null;
+        for (String url : urls) {
+            try {
+                if (dest.exists()) dest.delete();
+                NetUtil.download(url, dest, p);
+                if (dest.exists() && dest.length() >= minBytes) return dest;
+                last = new Exception("下载文件不完整");
+            } catch (Exception e) {
+                last = e;
+            }
+        }
+        throw last != null ? last : new Exception("无可用下载地址");
+    }
+
+    /** 下载并校验数据包（支持 .zip 或直接 .db，多源兜底） */
+    public static File downloadDataPack(Context c, List<String> urls, NetUtil.Progress p) throws Exception {
         File tmpDir = new File(c.getCacheDir(), "datapack");
         if (!tmpDir.exists()) tmpDir.mkdirs();
         File dl = new File(tmpDir, "download.bin");
-        if (dl.exists()) dl.delete();
-        NetUtil.download(url, dl, p);
+        downloadFirst(urls, dl, p, 1024 * 1024);
         File db;
-        if (url.toLowerCase(Locale.ROOT).endsWith(".zip") || isZip(dl)) {
+        if (isZip(dl)) {
             db = new File(tmpDir, "laws.db");
             if (db.exists()) db.delete();
             ZipInputStream zis = new ZipInputStream(new java.io.FileInputStream(dl));
@@ -216,15 +250,12 @@ public class UpdateManager {
         }
     }
 
-    /** 下载新版本 APK 到应用私有缓存目录，支持进度回调；完成后做完整性校验。 */
-    public static File downloadApk(Context c, String url, NetUtil.Progress p) throws Exception {
+    /** 下载新版本 APK 到应用私有缓存目录，多源兜底；完成后做完整性校验。 */
+    public static File downloadApk(Context c, List<String> urls, NetUtil.Progress p) throws Exception {
         File dir = new File(c.getCacheDir(), "apk");
         if (!dir.exists()) dir.mkdirs();
         File apk = new File(dir, "lawbook-update.apk");
-        if (apk.exists()) apk.delete();
-        NetUtil.download(url, apk, p);
-        if (!apk.exists() || apk.length() < 1024 * 1024) throw new Exception("安装包下载不完整，请重试");
-        return apk;
+        return downloadFirst(urls, apk, p, 1024 * 1024);
     }
 
     /** 拉起系统安装界面安装 APK（仍需用户在安装界面对确认，不做静默安装）。 */

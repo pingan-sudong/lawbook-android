@@ -20,13 +20,14 @@ public class App extends Application {
     /** 后台数据包状态：downloading / verifying / installing / done / failed（空=空闲） */
     public static final String KEY_DATA_STATUS = "data_status";
 
-    /** 默认版本清单地址：与本仓库 update-channel/version.json 对应 */
+    /** 默认版本清单地址：Gitee（国内）优先，GitHub raw 兜底，空格分隔逐个尝试 */
     public static final String DEFAULT_UPDATE_URL =
-            "https://raw.githubusercontent.com/pingan-sudong/lawbook-android/main/update-channel/version.json";
+            "https://gitee.com/sudong22/lawbook-android/raw/main/update-channel/version.json"
+                    + " https://raw.githubusercontent.com/pingan-sudong/lawbook-android/main/update-channel/version.json";
 
     /** 默认离线数据包直链（全量 laws.db，zip 内 laws.db）；留空时用户也可在设置里改 */
     public static final String DEFAULT_DATA_URL =
-            "https://github.com/pingan-sudong/lawbook-android/releases/download/v1.0.11/lawbook-data-full-v1.0.11.zip";
+            "https://github.com/pingan-sudong/lawbook-android/releases/download/v1.0.14/lawbook-data-full-v1.0.14.zip";
 
     private static App instance;
 

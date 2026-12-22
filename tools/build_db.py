@@ -153,7 +153,15 @@ def main():
         abolish_date TEXT,
         status TEXT,
         note TEXT,
-        content TEXT NOT NULL)""")
+        content TEXT NOT NULL,
+        source TEXT NOT NULL DEFAULT 'mirror',
+        patch_status TEXT NOT NULL DEFAULT 'merged',
+        source_url TEXT NOT NULL DEFAULT '',
+        fetched_at TEXT NOT NULL DEFAULT '',
+        verify_at TEXT NOT NULL DEFAULT '',
+        mirror_id INTEGER,
+        content_hash TEXT NOT NULL DEFAULT '',
+        has_content INTEGER NOT NULL DEFAULT 1)""")
     out.execute("CREATE TABLE meta(k TEXT PRIMARY KEY, v TEXT)")
     out.execute("CREATE INDEX idx_title ON laws(title)")
     out.execute("CREATE INDEX idx_level ON laws(level)")

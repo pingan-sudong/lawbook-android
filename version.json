@@ -1,8 +1,9 @@
 {
-  "versionCode": 4,
-  "versionName": "1.0.3",
+  "versionCode": 5,
+  "versionName": "1.0.4",
   "date": "2026-12-22",
   "apkUrl": "https://pingan-sudong.github.io/lawbook-android/lawmanual-webview.apk",
-  "changelog": "法规效力核验：自动识别施行日期（未生效/现行有效）、新法明文废止旧法标已废止；更新/启动时自动清空旧的新闻通稿等错误识别条目，标题清洗与发布机关校验",
+  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@lawmanual-webview/lawmanual-webview.apk",
+  "changelog": "更新下载体验：下载地址优先走国内可达镜像，按钮增加超时恢复不再卡在“准备中”；含法规效力核验与旧新闻自动清空",
   "minVersionCode": 1
 }

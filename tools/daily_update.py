@@ -303,7 +303,19 @@ def main():
         ec.main()
     except Exception as e:
         print('[阶段4] 内嵌法规包失败：', e)
-    print('[完成] 官方源优先 → 元典兜底 → 统一内嵌，执行完毕')
+
+    # 阶段 5：发布 GitHub Pages 站点根目录副本（Pages source 仅支持 / 或 /docs）
+    try:
+        for rel in ('index.html', 'custom-delta.json', 'data/laws.json', 'custom-sources-status.json'):
+            src = os.path.join(ROOT, 'web', rel)
+            dst = os.path.join(ROOT, rel)
+            if os.path.exists(src):
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                io.open(dst, 'wb').write(io.open(src, 'rb').read())
+        print('[阶段5] 已同步 GitHub Pages 根目录副本')
+    except Exception as e:
+        print('[阶段5] 同步 Pages 根目录失败：', e)
+    print('[完成] 官方源优先 → 元典兜底 → 统一内嵌 → Pages 发布，执行完毕')
 
 
 if __name__ == '__main__':

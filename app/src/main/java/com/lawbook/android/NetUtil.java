@@ -51,8 +51,8 @@ public class NetUtil {
         return sb.toString();
     }
 
-    /** 下载到文件，支持 302 跳转与进度回调 */
-    public static void download(String url, File dest, Progress p) throws Exception {
+    /** 下载到文件，支持 302 跳转、进度回调与完整性校验；返回实际写入字节数。 */
+    public static long download(String url, File dest, Progress p) throws Exception {
         HttpURLConnection c = null;
         for (int i = 0; i < 5; i++) {
             c = (HttpURLConnection) new URL(url).openConnection();
@@ -82,7 +82,10 @@ public class NetUtil {
             out.flush();
             out.close();
             in.close();
-            return;
+            if (total > 0 && done != total) {
+                throw new Exception("下载不完整：已下载 " + done + " 字节 / 期望 " + total + " 字节");
+            }
+            return done;
         }
         throw new Exception("重定向次数过多");
     }

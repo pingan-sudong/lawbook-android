@@ -153,7 +153,7 @@ public class SettingsActivity extends Activity {
         pd.show();
         new Thread(() -> {
             try {
-                File apk = UpdateManager.downloadApk(this, u.apkUrls, (done, total) -> {
+                File apk = UpdateManager.downloadApk(this, u, (done, total) -> {
                     if (total > 0) {
                         final int p = (int) (done * 100 / total);
                         ui.post(() -> {

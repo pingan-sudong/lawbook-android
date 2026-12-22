@@ -29,6 +29,8 @@ public class UpdateManager {
         public String changelog = "";
         public String apkUrl = "";
         public List<String> apkUrls = new ArrayList<>();
+        public long apkSize = 0;          // 清单期望字节数（0 表示未提供）
+        public String apkSha256 = "";     // 清单期望 SHA-256（空表示未提供）
         public boolean force;
         // —— 数据包清单字段 ——
         public String dataVersion = "";
@@ -67,6 +69,8 @@ public class UpdateManager {
         u.changelog = o.optString("changelog", "");
         u.apkUrl = o.optString("apkUrl", "");
         u.apkUrls = toStringList(o.optJSONArray("apkUrls"), u.apkUrl);
+        u.apkSize = o.optLong("apkSize", 0);
+        u.apkSha256 = o.optString("apkSha256", "");
         u.force = o.optBoolean("force", false);
         if (u.versionCode <= 0 || u.apkUrls.isEmpty()) throw new Exception("清单字段不完整");
         return u;
@@ -145,14 +149,16 @@ public class UpdateManager {
     }
 
     /** 按顺序尝试多个下载地址，前一源失败或文件不完整再换下一个；全部失败抛最后异常。 */
-    private static File downloadFirst(List<String> urls, File dest, NetUtil.Progress p, long minBytes) throws Exception {
+    private static File downloadFirst(List<String> urls, File dest, NetUtil.Progress p, long expectSize, long minBytes) throws Exception {
         Exception last = null;
         for (String url : urls) {
             try {
                 if (dest.exists()) dest.delete();
                 NetUtil.download(url, dest, p);
-                if (dest.exists() && dest.length() >= minBytes) return dest;
-                last = new Exception("下载文件不完整");
+                long len = dest.exists() ? dest.length() : 0;
+                boolean ok = expectSize > 0 ? len == expectSize : len >= minBytes;
+                if (ok) return dest;
+                last = new Exception("下载文件不完整（" + len + " 字节）");
             } catch (Exception e) {
                 last = e;
             }
@@ -165,7 +171,7 @@ public class UpdateManager {
         File tmpDir = new File(c.getCacheDir(), "datapack");
         if (!tmpDir.exists()) tmpDir.mkdirs();
         File dl = new File(tmpDir, "download.bin");
-        downloadFirst(urls, dl, p, 1024 * 1024);
+        downloadFirst(urls, dl, p, 0, 1024 * 1024);
         File db;
         if (isZip(dl)) {
             db = new File(tmpDir, "laws.db");
@@ -250,12 +256,33 @@ public class UpdateManager {
         }
     }
 
-    /** 下载新版本 APK 到应用私有缓存目录，多源兜底；完成后做完整性校验。 */
-    public static File downloadApk(Context c, List<String> urls, NetUtil.Progress p) throws Exception {
+    /** 下载新版本 APK 到应用私有缓存目录，多源兜底；按清单大小与哈希做完整性校验。 */
+    public static File downloadApk(Context c, AppUpdate u, NetUtil.Progress p) throws Exception {
         File dir = new File(c.getCacheDir(), "apk");
         if (!dir.exists()) dir.mkdirs();
         File apk = new File(dir, "lawbook-update.apk");
-        return downloadFirst(urls, apk, p, 1024 * 1024);
+        downloadFirst(u.apkUrls, apk, p, u.apkSize, 1024 * 1024);
+        if (u.apkSha256 != null && !u.apkSha256.isEmpty()) {
+            String actual = sha256(apk);
+            if (!actual.equalsIgnoreCase(u.apkSha256)) {
+                if (apk.exists()) apk.delete();
+                throw new Exception("安装包校验未通过（哈希不一致），请重新下载");
+            }
+        }
+        return apk;
+    }
+
+    /** 计算文件 SHA-256（小写十六进制）。 */
+    private static String sha256(File f) throws Exception {
+        java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+        InputStream in = new java.io.FileInputStream(f);
+        byte[] buf = new byte[64 * 1024];
+        int n;
+        while ((n = in.read(buf)) > 0) md.update(buf, 0, n);
+        in.close();
+        StringBuilder sb = new StringBuilder();
+        for (byte b : md.digest()) sb.append(String.format("%02x", b));
+        return sb.toString();
     }
 
     /** 拉起系统安装界面安装 APK（仍需用户在安装界面对确认，不做静默安装）。 */

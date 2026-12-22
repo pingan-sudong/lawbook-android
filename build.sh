@@ -7,7 +7,7 @@ SDK="${ANDROID_SDK_ROOT:-$HOME/android-sdk}"
 BT="$SDK/build-tools/34.0.0"
 AJ="$SDK/platforms/android-34/android.jar"
 OUT="build_tmp"
-NAME="lawbook-android-v1.0.16.apk"
+NAME="lawbook-android-v1.0.17.apk"
 
 rm -rf "$OUT"
 mkdir -p "$OUT/classes" "$OUT/dex" keystore
@@ -17,7 +17,7 @@ echo "[1/6] 编译资源"
 "$BT/aapt2" link -o "$OUT/base.apk" -I "$AJ" \
   --manifest app/src/main/AndroidManifest.xml \
   --min-sdk-version 21 --target-sdk-version 34 \
-  --version-code 17 --version-name 1.0.16 \
+  --version-code 18 --version-name 1.0.17 \
   --auto-add-overlay --java "$OUT/gen" \
   -A app/src/main/assets \
   "$OUT/res.zip"
@@ -27,7 +27,7 @@ javac -encoding UTF-8 -source 8 -target 8 -classpath "$AJ" -d "$OUT/classes" \
   $(find app/src/main/java "$OUT/gen" -name "*.java")
 
 echo "[3/6] 生成 dex"
-"$BT/d8" --lib "$AJ" --min-api 23 --output "$OUT/dex" \
+"$BT/d8" --lib "$AJ" --min-api 21 --output "$OUT/dex" \
   $(find "$OUT/classes" -name "*.class")
 
 echo "[4/6] 打包"

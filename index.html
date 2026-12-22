@@ -1465,7 +1465,7 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
   const DATA_SOURCE='https://pingan-sudong.github.io/lawbook-android';
   const DATA_API='https://api.github.com/repos/pingan-sudong/lawbook-android/commits?sha=lawmanual-webview&path=web/last_sync.json&per_page=1';
   // 版本真相源：raw 立即生效，Pages 作 CDN 兜底；与 build.gradle 同步
-  const APP_VERSION='1.0.6', APP_VERSION_CODE=7;
+  const APP_VERSION='1.0.7', APP_VERSION_CODE=8;
   const RAW_BASE='https://raw.githubusercontent.com/pingan-sudong/lawbook-android/lawmanual-webview/';
   const VER_RAW=RAW_BASE+'version.json';
   const VER_PAGES=DATA_SOURCE+'/version.json';
@@ -2624,13 +2624,19 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
   }
   function verState(msg){var el=$('#verState');if(el)el.textContent=msg;}
   // 下载地址：优先国内可达的 jsDelivr 镜像，失败再由调用方回退官方地址
-  function verApkUrl(v){
-    var u=(v&&v.apkUrl)||'';
-    if(v&&v.apkMirror)return v.apkMirror;
+  function verApkUrls(v){
+    var out=[],u=(v&&v.apkUrl)||'',m=(v&&v.apkMirror)||'';
+    if(m)out.push(m);
+    if(u&&out.indexOf(u)<0)out.push(u);
     if(u.indexOf('https://pingan-sudong.github.io/lawbook-android/')===0){
-      return 'https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@lawmanual-webview/'+u.split('/').pop();
+      var j='https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@lawmanual-webview/'+u.split('/').pop();
+      if(out.indexOf(j)<0)out.push(j);
     }
-    return u;
+    return out.filter(function(x){return !!x;});
+  }
+  function verApkUrl(v){
+    var a=verApkUrls(v);
+    return a.length?a[0]:((v&&v.apkUrl)||'');
   }
   function verShowBanner(remote,local){
     var b=$('#verBanner');if(!b)return;
@@ -2684,16 +2690,41 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
       var b=$('#verBanner'),v=b&&b._remote;
       if(!v||!v.apkUrl)return;
       if(window.LawBridge&&typeof window.LawBridge.downloadApk==='function'){
-        go.disabled=true;go.textContent='准备中…';
-        var vdone=false;
-        var vreset=function(){if(!vdone){vdone=true;go.disabled=false;go.textContent='立即更新';toast('下载准备超时，请改用浏览器下载');}};
-        var vtimer=setTimeout(vreset,8000);   // 旧版壳若无回调，避免按钮一直停在“准备中”
-        window.LawBridge.downloadApk(verApkUrl(v),function(ok,msg){
-          if(vdone)return;vdone=true;clearTimeout(vtimer);
+        // 原生桥只接收「回调函数名」字符串（与 fetch/postJson/saveBlob 一致），
+        // 不能直接传函数对象，否则 Java 侧拿不到回调、按钮必卡“准备中”。
+        var urls=verApkUrls(v), uidx=0, vdone=false, vtimer=null;
+        var vstop=function(){if(vtimer){clearTimeout(vtimer);vtimer=null;}};
+        var vfail=function(){
+          if(vdone)return;vdone=true;vstop();
           go.disabled=false;go.textContent='立即更新';
-          toast(msg||(ok?'已开始下载更新包':'下载失败'));
-          if(ok)verHideBanner();
-        });
+          toast('内置下载通道不可用，改用浏览器下载');
+          openExternal(urls[0]||verApkUrl(v));
+        };
+        var vtry=function(){
+          if(vdone)return;
+          if(uidx>=urls.length){vfail();return;}
+          var url=urls[uidx++];
+          var cb='__lawApk_'+(Math.random().toString(36).slice(2));
+          var called=false;
+          window[cb]=function(ok,msg){
+            if(called)return;called=true;
+            try{delete window[cb];}catch(e){}
+            if(vdone)return;
+            if(ok){vdone=true;vstop();go.disabled=false;go.textContent='立即更新';
+              toast(msg||'已开始下载更新包');verHideBanner();return;}
+            vstop();vtry();   // 当前镜像失败，自动换下一个通道
+          };
+          vstop();
+          vtimer=setTimeout(function(){
+            if(vdone)return;
+            vdone=true;vstop();go.disabled=false;go.textContent='立即更新';
+            toast('内置下载未响应，改用浏览器下载');
+            openExternal(url);
+          },8000);
+          try{window.LawBridge.downloadApk(url,cb);}catch(e){vstop();vtry();}
+        };
+        go.disabled=true;go.textContent='准备中…';
+        vtry();
       }else{
         openExternal(verApkUrl(v));
         verHideBanner();

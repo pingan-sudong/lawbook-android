@@ -3,9 +3,9 @@
 基于开源项目 [LawRefBook（中国法律手册）](https://github.com/RanKKI/LawRefBook) 的数据与产品思路，用 Android 原生 Java 重写的安卓版本。
 
 - 仓库：https://github.com/pingan-sudong/lawbook-android
-- 当前版本：**v1.0.9**（versionCode 10）
-- 安装包：`lawbook-android-v1.0.9.apk`（约 54MB，见 Releases 附件，不随源码入库）
-- 全量数据包：`lawbook-data-full-v1.0.9.zip`（36,390 部、约 1.95 亿字，见 Releases 附件）；内置精简库 **10,774 部**、约 **6,286 万字**
+- 当前版本：**v1.0.15**（versionCode 16）
+- 安装包：`lawbook-android-v1.0.15.apk`（约 56.6MB，见 Releases 附件，不随源码入库）
+- 全量数据包：`lawbook-data-full-v1.0.14.zip`（36,392 部、约 1.95 亿字，见 Releases 附件）；内置精简库 **10,776 部**、约 **6,286 万字**
 - 最低系统：Android 5.0（API 21），目标 Android 14（API 34）
 
 > 受 GitHub 单文件限制，仓库不含 `laws.db` 与 APK；克隆后用 `tools/build_db.py` 重建法规库，已签名安装包与数据包在 Releases 页面下载，安装步骤见 [`docs/安装使用说明.md`](docs/安装使用说明.md)。

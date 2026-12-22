@@ -251,7 +251,10 @@ def main():
             print('    [缺口] 官方源正文未取到:', x['title'][:45])
             continue
         cat = x['category'] if x['category'] in ('法律', '行政法规', '司法解释', '部门规章', '地方性法规', '司法案例') else '法律'
-        row = [x['title'], x['date'], x['date'], cat, 'current', 1, key, cat, cat]
+        # 施行日期与效力按正文判定，不能用公布日期冒充施行日期
+        eff = cs.extract_effective(blocks, x['date']) or x['date']
+        st = cs.law_status(eff, x['date'], today)
+        row = [x['title'], x['date'], eff, cat, st, 1, key, cat, cat]
         data['laws'].append(row)
         keys.add(key)
         norm_set.add(co.norm(x['title']))

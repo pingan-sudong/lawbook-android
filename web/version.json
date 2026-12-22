@@ -1,9 +1,9 @@
 {
-  "versionCode": 9,
-  "versionName": "1.0.8",
+  "versionCode": 10,
+  "versionName": "1.0.9",
   "date": "2026-12-22",
   "apkUrl": "https://pingan-sudong.github.io/lawbook-android/lawmanual-webview.apk",
   "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@7c19882/lawmanual-webview.apk",
-  "changelog": "收录最高法《涉外民事关系法律适用法解释（三）》全文；修复带（一）（二）（三）序号及同日发布法规被漏收",
+  "changelog": "修复同一法规重复展示；补齐官方新增法规施行日期；新增法规按正文判定施行日期与效力状态",
   "minVersionCode": 1
 }

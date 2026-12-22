@@ -1,0 +1,47 @@
+name: 中国法律手册 WebView 版 · 每日官方源增量同步
+
+on:
+  schedule:
+    # 北京时间每天 08:00（UTC 00:00）
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lawmanual-webview-daily
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出 WebView 版隔离分支
+        uses: actions/checkout@v4
+        with:
+          ref: lawmanual-webview
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 设置 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 安装 PDF 解析依赖
+        run: pip install --quiet pymupdf
+
+      - name: 抓取官方源并合并增量
+        run: python3 tools/daily_update.py
+
+      - name: 提交并推送更新
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -n "$(git status --porcelain)" ]; then
+            git add web/
+            git commit -m "daily: 官方源法规增量同步 $(date -u +%Y-%m-%d)"
+            git push origin lawmanual-webview
+          else
+            echo "无新增法规，无需提交"
+          fi

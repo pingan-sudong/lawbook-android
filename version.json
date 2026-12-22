@@ -3,7 +3,7 @@
   "versionName": "1.0.4",
   "date": "2026-12-22",
   "apkUrl": "https://pingan-sudong.github.io/lawbook-android/lawmanual-webview.apk",
-  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@lawmanual-webview/lawmanual-webview.apk",
+  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@b8cca7d/lawmanual-webview.apk",
   "changelog": "更新下载体验：下载地址优先走国内可达镜像，按钮增加超时恢复不再卡在“准备中”；含法规效力核验与旧新闻自动清空",
   "minVersionCode": 1
 }

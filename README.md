@@ -21,7 +21,8 @@
 | 官方数据源 | 国家法律法规数据库、中国人大网、最高人民法院、最高人民检察院、中国政府网、全国 31 个省级人大官网，以及用户自定义网址 |
 | 自定义数据源 | 用户只需填写网址，系统自动抓取、解析 HTML/PDF 附件、校准日期并生成可检索数据 |
 | 导出 | Markdown 与**文字型 PDF**：从数据库文字按 GB/T 9704-2012《党政机关公文格式》重排生成，可选中复制，非页面截图 |
-| 多端适配 | 手机 / iPad / 桌面三端响应式，字号四档可调；启动图标中间为「法律手册」四字，内容页不显示四字 logo |
+| 下载与缓存 | 下载三通道环境检测（原生桥 / 系统浏览器 / 微信 QQ 应用内如实提示，不谎报下载）；全文缓存 IndexedDB → localStorage → 在线重建三级兜底 |
+| 多端适配 | 手机 / iPad / 桌面三端响应式（768px 断点覆盖 iPad 竖屏两列），字号四档可调；启动图标中间为「法律手册」四字，内容页不显示四字 logo |
 
 ## 更新策略：官方源优先，元典仅作最后兜底
 
@@ -73,7 +74,11 @@ python3 tools/yuandian.py reset               # 手动解除元典熔断冷却
 
 Android APK 由 `android/` 工程构建，将 `web/index.html` 复制至 `app/src/main/assets/index.html` 后执行 `./gradlew assembleRelease --offline`。
 
-**发版同步清单（版本真相源单一，三处必须一致）**：改功能后同步更新 `android/app/build.gradle` 的 `versionCode/versionName`、`web/index.html` 内联的 `APP_VERSION/APP_VERSION_CODE`、以及 `web/version.json`（并复制到根目录 `version.json`）；将新 APK 以固定文件名 `lawmanual-webview.apk` 放到 Pages 根目录后推送。验证顺序为 `raw.githubusercontent.com` 真相源 → GitHub Pages（CDN 稍后刷新）。
+**多产物统一派生**：`web/index.html` 是唯一主源码，所有功能改动只改它，再运行 `python3 tools/build_all.py`，自动派生 Pages 根目录、APK `assets/`、工作区等全部副本并校验 MD5 一致与三处版本号一致；`--check` 可只校验不写文件。
+
+**发版同步清单（版本真相源单一，三处必须一致）**：改功能后同步更新 `android/app/build.gradle` 的 `versionCode/versionName`、`web/index.html` 内联的 `APP_VERSION/APP_VERSION_CODE`、以及 `web/version.json`（`build_all.py` 会校验并派生到根目录）；重打包 APK 后以固定文件名 `lawmanual-webview.apk` 放到 Pages 根目录再推送。验证顺序为 `raw.githubusercontent.com` 真相源 → GitHub Pages（CDN 稍后刷新）。
+
+**日常分工**：每日 08:00 GitHub Actions 抓官方源并推送 Pages；本地定时任务只拉取 Actions 已发布的最新数据库与网页同步到工作区/资料库，**不重复抓取、不每天重打包 APK**。
 
 ## 合规与声明
 

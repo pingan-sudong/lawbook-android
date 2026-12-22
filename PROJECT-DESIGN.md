@@ -111,7 +111,7 @@ App 内顾客填了 Key 后：
 - 顾客也可随时手动点「立即补缺」，同样受限量与熔断约束；
 - 每次打开 App 显示「正在更新…」但不阻塞正文阅读。
 
-### 4.1 APP 版本更新（与法规数据更新分离）
+### 4.5 APP 版本更新（与法规数据更新分离）
 
 法规数据更新由每日静默同步完成；APK 程序升级走独立的版本通道，参考法答网的做法：
 
@@ -119,6 +119,16 @@ App 内顾客填了 Key 后：
 - **两种触发**：① **系统自动推送**——每次打开 App 后台比对版本，发现新版本自动弹出轻量顶部提示条，`law_ver_prompted` 持久化保证同一版本只提示一次；② **手动检查**——设置页「检查版本更新」忽略已提示记录，强制检查并反馈「已是最新 / 发现新版本 / 检查失败」。
 - **下载安装**：`LawBridge.downloadApk` 用系统 `DownloadManager` 下载固定文件名 `lawmanual-webview.apk` 到 `Download/中国法律手册`，完成后弹系统安装确认（声明 `REQUEST_INSTALL_PACKAGES`，不静默安装）。
 - **版本同步纪律**：`build.gradle`、网页内联 `APP_VERSION/APP_VERSION_CODE`、`version.json` 三处必须同步；不使用 `version.js` 一类死文件，避免版本漂移误判。
+
+### 4.6 可靠性与产物一致性（参照法答网 Checklist）
+
+- **单一主源码 + 统一派生**：`web/index.html` 唯一人工维护，`tools/build_all.py` 一次派生 Pages 根目录、APK `assets/`、工作区交付副本，并强制校验三处版本标记与各副本 MD5 一致（产物只读，杜绝版本漂移）。
+- **在线数据包 raw 优先**：`custom-delta.json` 与 `data/laws.json` 先取 `raw.githubusercontent.com`，失败再回退 GitHub Pages，规避 Pages CDN 延迟与旧 404 缓存；版本检测同理。
+- **下载三通道**：原生桥写公共下载目录 / 系统浏览器 `a.download` / 微信 QQ WebView 如实提示「无法直接写入本地」并引导用系统分享或浏览器打开，绝不谎报下载成功。
+- **全文三级缓存**：IndexedDB → localStorage → 在线重建；写入配额失败不再静默吞掉，而是明确提示仅内存缓存。
+- **字段归一化**：`normalizeLaw()` 统一数组行与对象形态的增量数据，避免历史快照字段缺失导致阅读/导出出现 `undefined`。
+- **响应式断点**：768px 覆盖 iPad 竖屏最窄宽度（768/820/834 均两列，390px 手机单列），并用真实浏览器视口渲染验证。
+- **日常分工**：GitHub Actions 每日抓官方源并推送 Pages；本地定时任务只拉取已发布产物同步工作区与资料库，不重复抓取、不每天重打包 APK；APK 仅在功能发版、版本号升级时构建推送。
 
 ## 五、导出引擎
 

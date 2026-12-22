@@ -3,7 +3,7 @@
   "versionName": "1.0.5",
   "date": "2026-12-22",
   "apkUrl": "https://pingan-sudong.github.io/lawbook-android/lawmanual-webview.apk",
-  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@lawmanual-webview/lawmanual-webview.apk",
+  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@1e41c22/lawmanual-webview.apk",
   "changelog": "Android 13+ 申请通知权限，下载进度/完成通知可见；修复 Android 14 广播注册；下载按钮超时恢复与镜像优先",
   "minVersionCode": 1
 }

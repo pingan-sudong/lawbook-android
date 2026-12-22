@@ -1,8 +1,8 @@
 {
-  "versionCode": 3,
-  "versionName": "1.0.2",
+  "versionCode": 4,
+  "versionName": "1.0.3",
   "date": "2026-12-22",
   "apkUrl": "https://pingan-sudong.github.io/lawbook-android/lawmanual-webview.apk",
-  "changelog": "补齐三端构建派生、raw 数据兜底、微信/QQ 下载三通道、IndexedDB 三级缓存、增量字段归一化；版本自动推送 + 手动检查",
+  "changelog": "法规效力核验：自动识别施行日期（未生效/现行有效）、新法明文废止旧法标已废止；更新/启动时自动清空旧的新闻通稿等错误识别条目，标题清洗与发布机关校验",
   "minVersionCode": 1
 }

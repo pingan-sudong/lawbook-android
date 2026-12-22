@@ -298,6 +298,13 @@ def main():
     state['gapInfo'] = gap_info
     io.open(STATE_OUT, 'w', encoding='utf-8').write(json.dumps(state, ensure_ascii=False, indent=2))
 
+    # 阶段 3.5：核实新闻中提及的法规（本地/官方包检索 → 元典限量兜底，仅真实条文才入库）
+    try:
+        import resolve_mentions
+        resolve_mentions.main(dry=bool(no_yuandian or yd_ran))
+    except Exception as e:
+        print('[阶段3.5] 新闻提及法规核实失败（不影响官方源结果）：', e)
+
     # 阶段 4：统一内嵌省级地方性法规包（含元典兜底补入部分）
     try:
         ec.main()
@@ -306,7 +313,8 @@ def main():
 
     # 阶段 5：发布 GitHub Pages 站点根目录副本（Pages source 仅支持 / 或 /docs）
     try:
-        for rel in ('index.html', 'custom-delta.json', 'data/laws.json', 'custom-sources-status.json', 'version.json'):
+        for rel in ('index.html', 'custom-delta.json', 'data/laws.json', 'custom-sources-status.json',
+                    'version.json', 'news-mentions.json', 'mention-resolved.json'):
             src = os.path.join(ROOT, 'web', rel)
             dst = os.path.join(ROOT, rel)
             if os.path.exists(src):

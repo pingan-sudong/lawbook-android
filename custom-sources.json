@@ -31,6 +31,7 @@
     {"name": "甘肃人大", "level": "地方性法规", "max": 8, "urls": ["https://www.gsrdw.gov.cn/", "https://www.gsrdw.gov.cn/titleContentPage.html?categoryName=lfdd"]},
     {"name": "青海人大", "level": "地方性法规", "max": 8, "urls": ["https://www.qhrd.gov.cn/zyfb/jyjd/", "https://www.qhrd.gov.cn/"]},
     {"name": "宁夏人大", "level": "地方性法规", "max": 8, "urls": ["http://www.nxrd.gov.cn/rdlz/lfgz/index.html", "http://www.nxrd.gov.cn/"]},
-    {"name": "新疆人大", "level": "地方性法规", "max": 8, "urls": ["https://www.xjpcsc.gov.cn/"]}
+    {"name": "新疆人大", "level": "地方性法规", "max": 8, "urls": ["https://www.xjpcsc.gov.cn/"]},
+    {"name": "国防部", "level": "军事法规", "max": 8, "urls": ["http://www.mod.gov.cn/gfbw/fgwx/flfg/index.html", "http://www.mod.gov.cn/gfbw/qwfb/index.html"]}
   ]
 }

@@ -46,7 +46,9 @@ def is_law_title(t):
         return False
     if re.search(r'(关于《.+》的批复|关于.+的批复|职能配置|内设机构和人员编制|机构编制|选举工作|代表选举)', t):
         return False
-    if re.search(r'(法|条例|规定|办法|解释|决定|细则|章程|通则|规程|主席令)$', t):
+    # 司法解释常见「……解释（一）/（二）/（三）」命名，先去掉序号再判体裁
+    t2 = re.sub(r'[（(][一二三四五六七八九十]+[）)]$', '', t).strip()
+    if re.search(r'(法|条例|规定|办法|解释|决定|细则|章程|通则|规程|主席令)$', t2):
         return True
     return False
 
@@ -123,6 +125,21 @@ def collect_candidates():
     return out, ok
 
 
+def trim_official_preamble(blocks):
+    """最高法/国务院等页面常把新闻稿与正式文本放同一页，从文号所在段落起截取正式文本。"""
+    if not blocks:
+        return blocks
+    for i, b in enumerate(blocks):
+        t = (b.get('x') or '').strip()
+        if re.match(r'^(法释〔|中华人民共和国主席令|中华人民共和国国务院令|国务院令第)', t):
+            j = i
+            while j > 0 and re.match(r'^(最高人民法院|最高人民检察院|国务院|20\d\d年\d+月\d+日)$',
+                                     (blocks[j - 1].get('x') or '').strip()):
+                j -= 1
+            return blocks[j:]
+    return blocks
+
+
 def extract_fulltext(item):
     """优先官方 HTML 正文，其次官方公告页 PDF 附件；失败返回 None"""
     url = item['url']
@@ -137,7 +154,7 @@ def extract_fulltext(item):
             lines = pa.pdf_to_lines(pa.get_bytes(url))
             blocks = pa.lines_to_blocks(lines)
             if len(''.join(b['x'] for b in blocks)) > 500:
-                return blocks
+                return trim_official_preamble(blocks)
         except Exception as e:
             print('  [warn] PDF 解析失败:', e)
         return None
@@ -148,7 +165,7 @@ def extract_fulltext(item):
             lines = pa.pdf_to_lines(pa.get_bytes(pu))
             blocks = pa.lines_to_blocks(lines)
             if len(''.join(b['x'] for b in blocks)) > 500:
-                return blocks
+                return trim_official_preamble(blocks)
         except Exception as e:
             print('  [warn] 附件 PDF 解析失败:', e)
     # HTML 正文
@@ -157,7 +174,7 @@ def extract_fulltext(item):
         blocks = ff.to_blocks(lines)
         text = ''.join(b['x'] for b in blocks)
         if len(text) > 500 and '第一条' in text:
-            return blocks
+            return trim_official_preamble(blocks)
     except Exception as e:
         print('  [warn] HTML 正文解析失败:', e)
     return None
@@ -209,7 +226,8 @@ def main():
 
     cands, official_ok = collect_candidates()
     print('[阶段2] 官方源候选:', len(cands), '| 成功源:', official_ok, '| 主库:', len(titles), '| 基线:', last_date)
-    new = [x for x in cands if x['date'] > last_date and not co.is_in_db(x['title'], norm_set, core_set)]
+    # 用 >= 基线：同一天发布的多部法规不会因基线已推进到当天而被漏掉（标题去重兜底）
+    new = [x for x in cands if x['date'] >= last_date and not co.is_in_db(x['title'], norm_set, core_set)]
     # 按规范化标题去重（跨源同一法规只保留一条）
     seen, uniq = set(), []
     for x in new:

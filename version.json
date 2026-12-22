@@ -3,7 +3,7 @@
   "versionName": "1.0.10",
   "date": "2026-12-23",
   "apkUrl": "https://pingan-sudong.github.io/lawbook-android/lawmanual-webview.apk",
-  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@5a38220/lawmanual-webview.apk",
+  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@27aa0fd/lawmanual-webview.apk",
   "changelog": "新增在线数据修订层：同步即可删除旧数据、覆盖同条目施行日期与效力状态，数据清洗出错不必再发版；同步通道改为 jsDelivr 优先并加超时，修复「检查数据更新/检查版本更新」按钮点了没反应",
   "minVersionCode": 1
 }

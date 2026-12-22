@@ -50,11 +50,15 @@
 
 ## 二、安装
 
-1. 把 `lawbook-android-v1.0.9.apk` 传到手机安装（需允许“安装未知应用”）。
+1. 下载安装包 `lawbook-android-v1.0.17.apk`（约 56.6MB，需允许“安装未知应用”）。
+   - GitHub Release（文件类型为 APK，浏览器直接识别）：https://github.com/pingan-sudong/lawbook-android/releases/download/v1.0.17/lawbook-android-v1.0.17.apk
+   - Gitee Release（国内快，但平台把 APK 标记为 `application/zip`，部分手机会存成 `.zip`：在文件管理器里把后缀 `.zip` 改回 `.apk` 即可安装，包体完好）。
 2. 首次启动会把内置法规库解压到应用私有目录：
    - 约 183MB，需要至少 **400MB** 可用空间；
    - 视手机性能耗时数秒，界面会显示“正在准备法规数据”。
 3. 之后启动即开即用，不再复制。
+
+> 提示：若安装时提示“安装包已损坏”，先确认下载文件大小为 56,597,678 字节；不完整请重下。覆盖安装失败多为旧版本签名不一致，先卸载旧版再装。
 
 ---
 

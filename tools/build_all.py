@@ -88,6 +88,8 @@ def main():
         (os.path.join('data', 'laws.json'), os.path.join(ROOT, 'data', 'laws.json')),
         (os.path.join('data', 'revision.json'), os.path.join(ROOT, 'data', 'revision.json')),
         (os.path.join('data', 'sync.json'), os.path.join(ROOT, 'data', 'sync.json')),
+        (os.path.join('data', 'url-map.json'), os.path.join(ROOT, 'data', 'url-map.json')),
+        ('revision-extra.json', os.path.join(ROOT, 'revision-extra.json')),
     ]
     if check_only:
         print('--check 模式：只校验，不写文件')

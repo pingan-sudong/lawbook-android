@@ -37,12 +37,15 @@ jobs:
           YUANDIAN_API_KEY: ${{ secrets.YUANDIAN_API_KEY }}
         run: python3 tools/daily_update.py
 
+      - name: 刷新 lawrefbook 正文真实 URL 映射（修复书名号等导致的 404）
+        run: python3 tools/refresh_urlmap.py --json-only
+
       - name: 提交并推送更新
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if [ -n "$(git status --porcelain)" ]; then
-            git add web/ index.html custom-delta.json data/ custom-sources-status.json version.json news-mentions.json mention-resolved.json quality-report.json
+            git add web/ index.html custom-delta.json data/ custom-sources-status.json version.json news-mentions.json mention-resolved.json quality-report.json revision-extra.json
             git commit -m "daily: 官方源法规增量同步 $(date -u +%Y-%m-%d)"
             git push origin lawmanual-webview
           else
@@ -51,6 +54,6 @@ jobs:
 
       - name: 刷新 jsDelivr CDN 缓存（避免旧版客户端拿到过期数据）
         run: |
-          for f in data/sync.json data/revision.json custom-delta.json data/laws.json; do
+          for f in data/sync.json data/revision.json custom-delta.json data/laws.json data/url-map.json; do
             curl -fsS --max-time 20 "https://purge.jsdelivr.net/gh/pingan-sudong/lawbook-android@lawmanual-webview/$f" || true
           done

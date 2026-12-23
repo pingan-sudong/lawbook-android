@@ -3,7 +3,7 @@
   "versionName": "1.0.13",
   "date": "2026-12-23",
   "apkUrl": "https://pingan-sudong.github.io/lawbook-android/lawmanual-webview.apk",
-  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@lawmanual-webview/lawmanual-webview.apk",
+  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@00d5735/lawmanual-webview.apk",
   "changelog": "版本更新改为应用内原生下载：实时进度条 + 下载完成后直接发起应用内安装会话，不再跳转浏览器或系统下载管理器",
   "minVersionCode": 1
 }

@@ -639,6 +639,65 @@ def clean_title(t, soup):
     return clean_law_title(t)
 
 
+# ===== 正文文字筛选：剔除导航、网页栏目、新闻链接、解读与署名行 =====
+NAV_START = re.compile(r'^(当前位置|所在位置|您当前的位置|首页\s*[>＞»]|通知公告\s*[>＞»])')
+META_LINE = re.compile(r'^(来源|编辑|审核|校对|初审|复审|终审|责任编辑|发布时间|发布日期|作者|供稿)[\s:：]')
+SECTION_NOISE = re.compile(r'^(图片新闻|人大要闻|专题报道|人大工作|最新动态|工作动态|通知公告|媒体聚焦|相关新闻|延伸阅读|友情链接|网站地图|主办单位|版权所有|相关解读|政策解读|法规解读|要闻|新闻中心|权威发布|数说人大|代表行动|理论学习)')
+ART_RE = re.compile(r'^第\s*[一二三四五六七八九十百零〇\d]+\s*条')
+CHAP_RE = re.compile(r'^第\s*[一二三四五六七八九十百零〇\d]+\s*[章节]')
+ITEM_RE = re.compile(r'^[（(]\s*[一二三四五六七八九十百零〇\d]+\s*[)）]')
+DUP_SUMMARY = re.compile(r'第\s*[一二三四五六七八九十百零〇\d]+\s*条')
+URL_LINE = re.compile(r'^https?://\S+$')
+
+def is_drop_line(t):
+    s = t.strip()
+    if not s: return True
+    if NAV_START.match(s) or URL_LINE.match(s) or re.match(r'^_{5,}$', s): return True
+    if META_LINE.match(s) and len(s) <= 40: return True
+    return False
+
+def is_cut_marker(t):
+    s = t.strip()
+    if ART_RE.match(s) or CHAP_RE.match(s) or ITEM_RE.match(s): return False
+    if len(s) <= 24 and SECTION_NOISE.match(s): return True
+    if len(s) <= 60 and (re.match(r'^——.*解读\s*$', s) or re.match(r'^《.+》解读\s*$', s)): return True
+    if len(s) <= 60 and re.search(r'(答记者问|发布《[^》]+》|政策解读|负责人就《)', s): return True
+    return False
+
+def trim_body_blocks(blocks):
+    if not blocks or len(blocks) < 3:
+        return blocks
+    orig = [b.get('x', '') if isinstance(b, dict) else str(b) for b in blocks]
+    drop = {i for i, t in enumerate(orig) if is_drop_line(t)}
+    first_art_i = next((i for i, t in enumerate(orig) if ART_RE.match(t)), -1)
+    if first_art_i < 0:
+        return blocks
+    # 正文前部误抓的“整篇拼接摘要”段
+    if sum(1 for i, t in enumerate(orig) if i >= first_art_i and ART_RE.match(t)) >= 3:
+        for i in range(first_art_i):
+            if len(orig[i]) > 300 and len(DUP_SUMMARY.findall(orig[i])) >= 3:
+                drop.add(i)
+    # 找第一个明确的网页栏目/解读/新闻标题标记（原索引）
+    cut_i = len(orig)
+    for i in range(first_art_i + 1, len(orig)):
+        if i not in drop and is_cut_marker(orig[i]):
+            cut_i = i
+            break
+    # 若切口是“——《X》解读”，往前回溯连续的解读标题短行
+    if cut_i < len(orig) and re.match(r'^——.*解读\s*$', orig[cut_i].strip()):
+        while cut_i > first_art_i + 1:
+            prev = orig[cut_i - 1].strip()
+            if not ART_RE.match(prev) and not CHAP_RE.match(prev) and not ITEM_RE.match(prev) and len(prev) <= 45:
+                cut_i -= 1
+            else:
+                break
+    out = [(i, orig[i]) for i in range(len(orig)) if i not in drop and i < cut_i]
+    if sum(1 for _, t in out if ART_RE.match(t)) < 3 or sum(len(t) for _, t in out) < 200:
+        return blocks
+    return [dict(blocks[i], x=t) if isinstance(blocks[i], dict) else {'t': 'p', 'x': t} for i, t in out]
+
+
+
 def extract_body(html, url, link_title=''):
     soup = BeautifulSoup(html, 'html.parser')
     body = None
@@ -678,6 +737,7 @@ def extract_body(html, url, link_title=''):
     chars = sum(len(b['x']) for b in blocks)
     if chars < 90 or len(blocks) < 1:
         return None
+    blocks = trim_body_blocks(blocks)
     if not is_law_title(title) and is_law_title(link_title):
         title = link_title
     return {'title': title, 'date': find_date(html, soup, url), 'blocks': blocks}
@@ -829,6 +889,7 @@ def fetch_one(src):
                 d = extract_body(get(l['url']), l['url'], l['title'])
             if not d:
                 continue
+            d['blocks'] = trim_body_blocks(d.get('blocks') or [])
             title = clean_law_title(d['title']) or clean_law_title(l['title'])
             if not title:
                 continue

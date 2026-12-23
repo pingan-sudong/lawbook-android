@@ -3,7 +3,7 @@
   "versionName": "1.0.12",
   "date": "2026-12-23",
   "apkUrl": "https://pingan-sudong.github.io/lawbook-android/lawmanual-webview.apk",
-  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@lawmanual-webview/lawmanual-webview.apk",
+  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@d86ca28/lawmanual-webview.apk",
   "changelog": "新增正文文字筛选函数：自动剔除网页导航、侧栏新闻、解读文章与署名行，已清洗 34 部法规；修订层带全文且逐通道校验防 CDN 旧缓存，彻底修复新增法规点击跳官网",
   "minVersionCode": 1
 }

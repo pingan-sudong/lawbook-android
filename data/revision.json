@@ -15,6 +15,50 @@
       "url": "https://www.court.gov.cn/fabu/xiangqing/520771.html"
     },
     {
+      "title": "建筑市场信用管理办法",
+      "date": "2026-12-11",
+      "from": "2027-04-15",
+      "status": "pending",
+      "key": "CUSTOM/住建部规章/06a7a4b720a7",
+      "level": "部门规章",
+      "category": "部门规章",
+      "source": "住建部规章",
+      "url": "https://www.mohurd.gov.cn/gongkai/zhengce/gzk/art/2026/art_c28232f4019c4deb9cb6743f85360941.html"
+    },
+    {
+      "title": "城市体检管理暂行办法",
+      "date": "2026-11-27",
+      "from": "2027-01-15",
+      "status": "pending",
+      "key": "CUSTOM/住建部规章/d0f19a39ed58",
+      "level": "部门规章",
+      "category": "部门规章",
+      "source": "住建部规章",
+      "url": "https://www.mohurd.gov.cn/gongkai/zhengce/gzk/art/2026/art_b6fd1ea75ac4412f9860d2dd3ab0a0e5.html"
+    },
+    {
+      "title": "住房城乡建设部行政复议办法",
+      "date": "2026-11-26",
+      "from": "2027-01-15",
+      "status": "pending",
+      "key": "CUSTOM/住建部规章/c4b427fa6ac1",
+      "level": "部门规章",
+      "category": "部门规章",
+      "source": "住建部规章",
+      "url": "https://www.mohurd.gov.cn/gongkai/zhengce/gzk/art/2026/art_8530079377d3493b8cc01eccdf2f5daf.html"
+    },
+    {
+      "title": "城市建设档案管理规定",
+      "date": "2026-04-20",
+      "from": "2026-09-01",
+      "status": "current",
+      "key": "CUSTOM/住建部规章/0cce8c3ab4eb",
+      "level": "部门规章",
+      "category": "部门规章",
+      "source": "住建部规章",
+      "url": "https://www.mohurd.gov.cn/gongkai/zhengce/gzk/art/2026/art_69e8b4c2179d45b9965a4d2f50f48d55.html"
+    },
+    {
       "title": "上海市住宅物业管理规定",
       "date": "2026-11-26",
       "from": "2011-04-01",
@@ -754,5 +798,5 @@
   ],
   "drops": [],
   "dedupe": [],
-  "revision": "2026-12-23-e1d7ddab17"
+  "revision": "2026-12-23-65e31a8a23"
 }

@@ -1,37 +1,294 @@
 {
-  "note": "全国 31 个省级人大官网默认数据源。浏览器直连受跨域限制，由每日定时任务在服务端抓取，生成 web/custom-delta.json 供网页版与 APK 同步。",
+  "note": "全国 31 个省级人大官网 + 住房和城乡建设部规章库（部门规章）。浏览器直连受跨域限制，由每日定时任务在服务端抓取，生成 web/custom-delta.json 供网页版与 APK 在线同步。",
   "sources": [
-    {"name": "北京人大", "level": "地方性法规", "max": 8, "urls": ["https://www.bjrd.gov.cn/", "https://www.bjrd.gov.cn/zyfb/zdgz/jyjd/"]},
-    {"name": "天津人大", "level": "地方性法规", "max": 8, "urls": ["https://www.tjrd.gov.cn/", "https://www.tjrd.gov.cn/flfg/"]},
-    {"name": "河北人大", "level": "地方性法规", "max": 8, "urls": ["https://www.hbrd.gov.cn/", "https://www.hbrd.gov.cn/lfgz/index.shtml"]},
-    {"name": "山西人大", "level": "地方性法规", "max": 8, "urls": ["https://www.sxpc.gov.cn/", "https://www.sxpc.gov.cn/zyfb/jyjd/index.html"]},
-    {"name": "内蒙古人大", "level": "地方性法规", "max": 8, "urls": ["http://www.nmgrd.gov.cn/"]},
-    {"name": "辽宁人大", "level": "地方性法规", "max": 8, "urls": ["https://www.lnrd.gov.cn/lnrd/zyfb/dfxfg/index.shtml", "https://www.lnrd.gov.cn/"]},
-    {"name": "吉林人大", "level": "地方性法规", "max": 8, "urls": ["https://www.jlrd.gov.cn/cwhgz/jyjd/", "https://www.jlrd.gov.cn/"]},
-    {"name": "黑龙江人大", "level": "地方性法规", "max": 8, "urls": ["https://www.hljrd.gov.cn/content_list_double.html?id=45", "https://www.hljrd.gov.cn/"]},
-    {"name": "上海人大", "level": "地方性法规", "max": 8, "urls": ["https://www.shrd.gov.cn/"]},
-    {"name": "江苏人大", "level": "地方性法规", "max": 8, "urls": ["https://www.jsrd.gov.cn/qwfb/sjfg/", "https://www.jsrd.gov.cn/qwfb/jyjd/"]},
-    {"name": "浙江人大", "level": "地方性法规", "max": 8, "urls": ["https://www.zjrd.gov.cn/"]},
-    {"name": "安徽人大", "level": "地方性法规", "max": 8, "urls": ["https://www.ahrd.gov.cn/"]},
-    {"name": "福建人大", "level": "地方性法规", "max": 8, "urls": ["https://szrd.fjrd.gov.cn/"]},
-    {"name": "江西人大", "level": "地方性法规", "max": 8, "urls": ["https://jxrd.jxnews.com.cn/lfjj/index.shtml", "https://www.jxrd.gov.cn/"]},
-    {"name": "山东人大", "level": "地方性法规", "max": 8, "urls": ["http://www.sdrd.gov.cn/channels/ch00628/", "http://www.sdrd.gov.cn/"]},
-    {"name": "河南人大", "level": "地方性法规", "max": 8, "urls": ["https://www.henanrd.gov.cn/dflf/", "https://www.henanrd.gov.cn/jyjd/", "https://www.henanrd.gov.cn/"]},
-    {"name": "湖北人大", "level": "地方性法规", "max": 8, "urls": ["https://www.hppc.gov.cn/rdgz/zyfb/tzgg/", "https://www.hppc.gov.cn/"]},
-    {"name": "湖南人大", "level": "地方性法规", "max": 20, "urls": ["https://www.hnrd.gov.cn/channel/16160.html", "https://www.hnrd.gov.cn/"]},
-    {"name": "广东人大", "level": "地方性法规", "max": 8, "urls": ["https://www.gdpc.gov.cn/gdrdw/zyfb/ggtz/index.html", "https://www.gdpc.gov.cn/"]},
-    {"name": "广西人大", "level": "地方性法规", "max": 8, "urls": ["https://www.gxrd.gov.cn/"]},
-    {"name": "海南人大", "level": "地方性法规", "max": 8, "urls": ["https://www.hainanpc.gov.cn/hainanpc/28/lists/index.html", "https://www.hainanpc.gov.cn/"]},
-    {"name": "重庆人大", "level": "地方性法规", "max": 8, "urls": ["https://www.cqrd.gov.cn/web/column/col1838657.html", "https://www.cqrd.gov.cn/"]},
-    {"name": "四川人大", "level": "地方性法规", "max": 8, "urls": ["https://www.scspc.gov.cn/lfgz/", "https://www.scspc.gov.cn/"]},
-    {"name": "贵州人大", "level": "地方性法规", "max": 8, "urls": ["https://www.gzrd.gov.cn/xwzx/zyfb/jyjd/", "https://www.gzrd.gov.cn/"]},
-    {"name": "云南人大", "level": "地方性法规", "max": 8, "urls": ["https://www.ynrd.gov.cn/html/2025new/qwfb2025/jueyijueding/", "https://www.ynrd.gov.cn/"]},
-    {"name": "西藏人大", "level": "地方性法规", "max": 8, "urls": ["http://www.xizangrd.gov.cn/lfgz", "http://www.xizangrd.gov.cn/"]},
-    {"name": "陕西人大", "level": "地方性法规", "max": 8, "urls": ["https://www.sxrd.gov.cn/"]},
-    {"name": "甘肃人大", "level": "地方性法规", "max": 8, "urls": ["https://www.gsrdw.gov.cn/", "https://www.gsrdw.gov.cn/titleContentPage.html?categoryName=lfdd"]},
-    {"name": "青海人大", "level": "地方性法规", "max": 8, "urls": ["https://www.qhrd.gov.cn/zyfb/jyjd/", "https://www.qhrd.gov.cn/"]},
-    {"name": "宁夏人大", "level": "地方性法规", "max": 8, "urls": ["http://www.nxrd.gov.cn/rdlz/lfgz/index.html", "http://www.nxrd.gov.cn/"]},
-    {"name": "新疆人大", "level": "地方性法规", "max": 8, "urls": ["https://www.xjpcsc.gov.cn/"]},
-    {"name": "国防部", "level": "军事法规", "max": 8, "urls": ["http://www.mod.gov.cn/gfbw/fgwx/flfg/index.html", "http://www.mod.gov.cn/gfbw/qwfb/index.html"]}
+    {
+      "name": "北京人大",
+      "level": "地方性法规",
+      "max": 8,
+      "urls": [
+        "https://www.bjrd.gov.cn/",
+        "https://www.bjrd.gov.cn/zyfb/zdgz/jyjd/"
+      ]
+    },
+    {
+      "name": "天津人大",
+      "level": "地方性法规",
+      "max": 8,
+      "urls": [
+        "https://www.tjrd.gov.cn/",
+        "https://www.tjrd.gov.cn/flfg/"
+      ]
+    },
+    {
+      "name": "河北人大",
+      "level": "地方性法规",
+      "max": 8,
+      "urls": [
+        "https://www.hbrd.gov.cn/",
+        "https://www.hbrd.gov.cn/lfgz/index.shtml"
+      ]
+    },
+    {
+      "name": "山西人大",
+      "level": "地方性法规",
+      "max": 8,
+      "urls": [
+        "https://www.sxpc.gov.cn/",
+        "https://www.sxpc.gov.cn/zyfb/jyjd/index.html"
+      ]
+    },
+    {
+      "name": "内蒙古人大",
+      "level": "地方性法规",
+      "max": 8,
+      "urls": [
+        "http://www.nmgrd.gov.cn/"
+      ]
+    },
+    {
+      "name": "辽宁人大",
+      "level": "地方性法规",
+      "max": 8,
+      "urls": [
+        "https://www.lnrd.gov.cn/lnrd/zyfb/dfxfg/index.shtml",
+        "https://www.lnrd.gov.cn/"
+      ]
+    },
+    {
+      "name": "吉林人大",
+      "level": "地方性法规",
+      "max": 8,
+      "urls": [
+        "https://www.jlrd.gov.cn/cwhgz/jyjd/",
+        "https://www.jlrd.gov.cn/"
+      ]
+    },
+    {
+      "name": "黑龙江人大",
+      "level": "地方性法规",
+      "max": 8,
+      "urls": [
+        "https://www.hljrd.gov.cn/content_list_double.html?id=45",
+        "https://www.hljrd.gov.cn/"
+      ]
+    },
+    {
+      "name": "上海人大",
+      "level": "地方性法规",
+      "max": 8,
+      "urls": [
+        "https://www.shrd.gov.cn/"
+      ]
+    },
+    {
+      "name": "江苏人大",
+      "level": "地方性法规",
+      "max": 8,
+      "urls": [
+        "https://www.jsrd.gov.cn/qwfb/sjfg/",
+        "https://www.jsrd.gov.cn/qwfb/jyjd/"
+      ]
+    },
+    {
+      "name": "浙江人大",
+      "level": "地方性法规",
+      "max": 8,
+      "urls": [
+        "https://www.zjrd.gov.cn/"
+      ]
+    },
+    {
+      "name": "安徽人大",
+      "level": "地方性法规",
+      "max": 8,
+      "urls": [
+        "https://www.ahrd.gov.cn/"
+      ]
+    },
+    {
+      "name": "福建人大",
+      "level": "地方性法规",
+      "max": 8,
+      "urls": [
+        "https://szrd.fjrd.gov.cn/"
+      ]
+    },
+    {
+      "name": "江西人大",
+      "level": "地方性法规",
+      "max": 8,
+      "urls": [
+        "https://jxrd.jxnews.com.cn/lfjj/index.shtml",
+        "https://www.jxrd.gov.cn/"
+      ]
+    },
+    {
+      "name": "山东人大",
+      "level": "地方性法规",
+      "max": 8,
+      "urls": [
+        "http://www.sdrd.gov.cn/channels/ch00628/",
+        "http://www.sdrd.gov.cn/"
+      ]
+    },
+    {
+      "name": "河南人大",
+      "level": "地方性法规",
+      "max": 8,
+      "urls": [
+        "https://www.henanrd.gov.cn/dflf/",
+        "https://www.henanrd.gov.cn/jyjd/",
+        "https://www.henanrd.gov.cn/"
+      ]
+    },
+    {
+      "name": "湖北人大",
+      "level": "地方性法规",
+      "max": 8,
+      "urls": [
+        "https://www.hppc.gov.cn/rdgz/zyfb/tzgg/",
+        "https://www.hppc.gov.cn/"
+      ]
+    },
+    {
+      "name": "湖南人大",
+      "level": "地方性法规",
+      "max": 20,
+      "urls": [
+        "https://www.hnrd.gov.cn/channel/16160.html",
+        "https://www.hnrd.gov.cn/"
+      ]
+    },
+    {
+      "name": "广东人大",
+      "level": "地方性法规",
+      "max": 8,
+      "urls": [
+        "https://www.gdpc.gov.cn/gdrdw/zyfb/ggtz/index.html",
+        "https://www.gdpc.gov.cn/"
+      ]
+    },
+    {
+      "name": "广西人大",
+      "level": "地方性法规",
+      "max": 8,
+      "urls": [
+        "https://www.gxrd.gov.cn/"
+      ]
+    },
+    {
+      "name": "海南人大",
+      "level": "地方性法规",
+      "max": 8,
+      "urls": [
+        "https://www.hainanpc.gov.cn/hainanpc/28/lists/index.html",
+        "https://www.hainanpc.gov.cn/"
+      ]
+    },
+    {
+      "name": "重庆人大",
+      "level": "地方性法规",
+      "max": 8,
+      "urls": [
+        "https://www.cqrd.gov.cn/web/column/col1838657.html",
+        "https://www.cqrd.gov.cn/"
+      ]
+    },
+    {
+      "name": "四川人大",
+      "level": "地方性法规",
+      "max": 8,
+      "urls": [
+        "https://www.scspc.gov.cn/lfgz/",
+        "https://www.scspc.gov.cn/"
+      ]
+    },
+    {
+      "name": "贵州人大",
+      "level": "地方性法规",
+      "max": 8,
+      "urls": [
+        "https://www.gzrd.gov.cn/xwzx/zyfb/jyjd/",
+        "https://www.gzrd.gov.cn/"
+      ]
+    },
+    {
+      "name": "云南人大",
+      "level": "地方性法规",
+      "max": 8,
+      "urls": [
+        "https://www.ynrd.gov.cn/html/2025new/qwfb2025/jueyijueding/",
+        "https://www.ynrd.gov.cn/"
+      ]
+    },
+    {
+      "name": "西藏人大",
+      "level": "地方性法规",
+      "max": 8,
+      "urls": [
+        "http://www.xizangrd.gov.cn/lfgz",
+        "http://www.xizangrd.gov.cn/"
+      ]
+    },
+    {
+      "name": "陕西人大",
+      "level": "地方性法规",
+      "max": 8,
+      "urls": [
+        "https://www.sxrd.gov.cn/"
+      ]
+    },
+    {
+      "name": "甘肃人大",
+      "level": "地方性法规",
+      "max": 8,
+      "urls": [
+        "https://www.gsrdw.gov.cn/",
+        "https://www.gsrdw.gov.cn/titleContentPage.html?categoryName=lfdd"
+      ]
+    },
+    {
+      "name": "青海人大",
+      "level": "地方性法规",
+      "max": 8,
+      "urls": [
+        "https://www.qhrd.gov.cn/zyfb/jyjd/",
+        "https://www.qhrd.gov.cn/"
+      ]
+    },
+    {
+      "name": "宁夏人大",
+      "level": "地方性法规",
+      "max": 8,
+      "urls": [
+        "http://www.nxrd.gov.cn/rdlz/lfgz/index.html",
+        "http://www.nxrd.gov.cn/"
+      ]
+    },
+    {
+      "name": "新疆人大",
+      "level": "地方性法规",
+      "max": 8,
+      "urls": [
+        "https://www.xjpcsc.gov.cn/"
+      ]
+    },
+    {
+      "name": "国防部",
+      "level": "军事法规",
+      "max": 8,
+      "urls": [
+        "http://www.mod.gov.cn/gfbw/fgwx/flfg/index.html",
+        "http://www.mod.gov.cn/gfbw/qwfb/index.html"
+      ]
+    },
+    {
+      "name": "住建部规章",
+      "level": "部门规章",
+      "max": 10,
+      "urls": [
+        "https://www.mohurd.gov.cn/api-gateway/jpaas-publish-server/front/page/build/unit?parseType=bulidstatic&webId=86ca573ec4df405db627fdc2493677f3&tplSetId=fc259c381af3496d85e61997ea7771cb&pageType=column&tagId=%E5%86%85%E5%AE%B91&editType=null&pageId=DDOs7kRcD3aqX6vDea1GY"
+      ]
+    }
   ]
 }

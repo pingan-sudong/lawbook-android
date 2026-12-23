@@ -42,6 +42,15 @@ def get(url, timeout=14):
     req = urllib.request.Request(url, headers=UA)
     with urllib.request.urlopen(req, timeout=timeout) as r:
         raw = r.read(1200000)
+    # 住建部等部委官网的规章库列表由 jpaas 动态接口渲染，返回 {"data":{"html":"..."}}
+    if 'jpaas-publish-server/front/page/build/unit' in url:
+        try:
+            j = json.loads(raw.decode('utf-8'))
+            h = (j.get('data') or {}).get('html') or ''
+            if h:
+                return h
+        except Exception:
+            pass
     for enc in ('utf-8', 'gb18030', 'gbk'):
         try:
             return raw.decode(enc)
@@ -133,7 +142,7 @@ ISSUER_RULES = [
     ('设区市人大常委会', '地方性法规', re.compile(r'(?:[\u4e00-\u9fa5]{2,10}(?:市|自治州|盟|地区))人民代表大会常务委员会')),
     ('省级人民政府', '地方政府规章', re.compile(r'(?:[\u4e00-\u9fa5]{2,8}(?:省|自治区)|北京市|天津市|上海市|重庆市)人民政府令第?\s*\d+\s*号')),
     ('设区市人民政府', '地方政府规章', re.compile(r'[\u4e00-\u9fa5]{2,10}(?:市|自治州)人民政府令第?\s*\d+\s*号')),
-    ('国务院部委', '部门规章', re.compile(r'[\u4e00-\u9fa5]{2,12}(?:部|委员会|总局|署)令第?\s*\d+\s*号')),
+    ('国务院部委', '部门规章', re.compile(r'[\u4e00-\u9fa5]{2,12}(?:(?:部|委员会|总局|署|局)(?:、[\u4e00-\u9fa5]{2,12}(?:部|委员会|总局|署|局))*)令第?\s*\d+\s*号')),
     ('中共中央', '党内法规', re.compile(r'中共中央印发')),
 ]
 CENTRAL_ISSUERS = {'中央军委', '国务院', '国务院部委', '中共中央'}
@@ -170,7 +179,7 @@ DOCNO_RULES = [
     ('主席令', re.compile(r'中华人民共和国主席令|主席令\s*[〔\[（(]?\s*第?\s*[一二三四五六七八九十百零\d]+')),
     ('国务院令', re.compile(r'国务院令\s*[〔\[（(]?\s*第?\s*[一二三四五六七八九十百零\d]+')),
     ('中央军委令', re.compile(r'(?:中央军事委员会|中央军委)(?:主席)?令')),
-    ('部委令', re.compile(r'[\u4e00-\u9fa5]{2,12}(?:部|总局|总署|委员会)令\s*[〔\[（(]?\s*第?\s*[一二三四五六七八九十百零\d]+')),
+    ('部委令', re.compile(r'[\u4e00-\u9fa5]{2,12}(?:(?:部|总局|总署|委员会|局)(?:、[\u4e00-\u9fa5]{2,12}(?:部|总局|总署|委员会|局))*)令\s*[〔\[（(]?\s*第?\s*[一二三四五六七八九十百零\d]+')),
     ('地方人大常委会公告', re.compile(r'(?:人民代表大会常务委员会|人大常委会)公告|公告\s*[（(〔\[]?\s*第?\s*[一二三四五六七八九十百零\d]+\s*号')),
     ('地方政府令', re.compile(r'[\u4e00-\u9fa5]{2,12}(?:省|自治区|市|自治州|县)?人民政府令')),
 ]
@@ -462,15 +471,24 @@ def verify_issuer(title, blocks, level='地方性法规', source='', kind='law_f
 EFF_PAT = re.compile(r'自\s*(20\d{2})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日起(?:施行|实施)')
 EFF_PAT2 = re.compile(r'自\s*(20\d{2})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(\d{1,2})\s*日起?(?:施行|实施)')
 EFF_SELF = re.compile(r'自(?:公布|发布|印发)之日起(?:施行|实施)')
-PUB_PAT = re.compile(r'于?\s*(20\d{2})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日(?:通过|批准|修订|修正)')
+PUB_PAT = re.compile(r'于?\s*(20\d{2})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日(?:通过|批准|修订|修正|公布|发布)')
 DATE_LINE = re.compile(r'^\s*(20\d{2})年(\d{1,2})月(\d{1,2})日\s*$')
 # 废止关系：「……《上海市出租汽车管理条例》同时废止」/「废止《某条例》」
 REPEAL_PAT = re.compile(r'《([^《》]{4,80})》[^。；\n]{0,40}?(?:同时|一并|予以|即行)?废止')
 REPEAL_PAT2 = re.compile(r'废止《([^《》]{4,80})》')
 
 
+PUB_DECREE = re.compile(r'(20\d{2})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日[^。；\n]{0,80}?令\s*第?\s*[一二三四五六七八九十百零\d]+\s*号\s*(?:公布|发布)')
+
+
 def pub_from_notice(blocks):
     """从人大常委会公告/政府令中提取真正的公布日期（通过或签署日期）。"""
+    for b in (blocks or [])[:6]:
+        m = PUB_DECREE.search(b.get('x', ''))
+        if m:
+            d = _valid_date(m.group(1), m.group(2), m.group(3))
+            if d:
+                return d
     for b in (blocks or [])[:6]:
         t = b.get('x', '')
         if '公布' in t or '令' in t[:20]:

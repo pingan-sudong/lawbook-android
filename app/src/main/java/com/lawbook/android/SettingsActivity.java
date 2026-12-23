@@ -116,14 +116,17 @@ public class SettingsActivity extends Activity {
     }
 
     private void checkAppUpdate() {
-        final ProgressDialog pd = showProgress("正在检查新版本…");
+        final ProgressDialog pd = UpdateUi.checking(this);
+        final boolean[] cancelled = {false};
+        pd.setOnCancelListener(d -> cancelled[0] = true);
         new Thread(() -> {
             try {
                 final UpdateManager.AppUpdate u = UpdateManager.checkAppUpdate(this);
                 ui.post(() -> {
-                    pd.dismiss();
+                    if (cancelled[0]) return;
+                    UpdateUi.dismissIfShowing(pd);
                     if (u == null) {
-                        Toast.makeText(this, "更新清单格式不正确或地址不可用", Toast.LENGTH_LONG).show();
+                        UpdateUi.showCheckError(this, "更新清单格式不正确或地址不可用。", this::checkAppUpdate);
                     } else if (u.versionCode > versionCode) {
                         new AlertDialog.Builder(this)
                                 .setTitle("发现新版本 v" + u.versionName)
@@ -137,8 +140,9 @@ public class SettingsActivity extends Activity {
                 });
             } catch (final Exception e) {
                 ui.post(() -> {
-                    pd.dismiss();
-                    Toast.makeText(this, "检查失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+                    if (cancelled[0]) return;
+                    UpdateUi.dismissIfShowing(pd);
+                    UpdateUi.showCheckError(this, e.getMessage(), this::checkAppUpdate);
                 });
             }
         }).start();
@@ -365,14 +369,6 @@ public class SettingsActivity extends Activity {
         while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
         out.close();
         in.close();
-    }
-
-    private ProgressDialog showProgress(String msg) {
-        ProgressDialog pd = new ProgressDialog(this);
-        pd.setMessage(msg);
-        pd.setCancelable(false);
-        pd.show();
-        return pd;
     }
 
     private void openUrl(String url) {

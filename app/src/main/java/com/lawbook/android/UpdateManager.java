@@ -17,6 +17,12 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -43,22 +49,56 @@ public class UpdateManager {
         return App.pref(App.KEY_UPDATE_URL, App.DEFAULT_UPDATE_URL);
     }
 
-    /** 拉取更新清单 JSON（地址可空格分隔多个，逐个尝试）。 */
+    /** 清单连接/读取超时（清单仅几百字节，超时宜短，避免弱网长时间转圈）。 */
+    private static final int MANIFEST_CONNECT_MS = 8000;
+    private static final int MANIFEST_READ_MS = 10000;
+    /** 多源并发的整体等待上限。 */
+    private static final long MANIFEST_TOTAL_SECONDS = 15;
+
+    /**
+     * 拉取更新清单 JSON。多个地址（空格分隔）并发竞速：任一源成功即返回，
+     * 不再按顺序把每个慢源都等满；整体最多等待 {@link #MANIFEST_TOTAL_SECONDS} 秒。
+     */
     private static JSONObject fetchManifest(Context c) throws Exception {
+        List<String> urls = new ArrayList<>();
         String conf = updateUrl(c);
-        Exception last = null;
         java.util.StringTokenizer st = new java.util.StringTokenizer(conf == null ? "" : conf);
         while (st.hasMoreTokens()) {
-            String u0 = st.nextToken().trim();
-            if (!u0.startsWith("http")) continue;
-            try {
-                String json = NetUtil.get(u0);
-                return new JSONObject(json.trim());
-            } catch (Exception e) {
-                last = e;
-            }
+            String u = st.nextToken().trim();
+            if (u.startsWith("http")) urls.add(u);
         }
-        throw last != null ? last : new Exception("请先在设置中填写更新清单地址");
+        if (urls.isEmpty()) {
+            throw new Exception("请先在设置中填写更新清单地址");
+        }
+
+        ExecutorService pool = Executors.newFixedThreadPool(Math.min(2, urls.size()));
+        try {
+            List<Callable<JSONObject>> tasks = new ArrayList<>();
+            for (final String url : urls) {
+                tasks.add(() -> {
+                    String json = NetUtil.get(url, MANIFEST_CONNECT_MS, MANIFEST_READ_MS);
+                    return new JSONObject(json.trim());
+                });
+            }
+            try {
+                return pool.invokeAny(tasks, MANIFEST_TOTAL_SECONDS, TimeUnit.SECONDS);
+            } catch (TimeoutException te) {
+                throw new Exception("更新服务器连接超时（约" + MANIFEST_TOTAL_SECONDS + "秒），请检查网络后重试");
+            } catch (ExecutionException ee) {
+                Throwable cause = ee.getCause();
+                String detail = cause == null ? "" : String.valueOf(cause.getMessage());
+                if (cause instanceof java.net.SocketTimeoutException
+                        || cause instanceof java.net.ConnectException
+                        || cause instanceof java.net.UnknownHostException
+                        || cause instanceof java.io.IOException) {
+                    throw new Exception("无法连接更新服务器，可能是网络受限或地址暂时不可用"
+                            + (detail.isEmpty() ? "" : "（" + detail + "）"));
+                }
+                throw new Exception("更新清单解析失败" + (detail.isEmpty() ? "" : "：" + detail));
+            }
+        } finally {
+            pool.shutdownNow();
+        }
     }
 
     public static AppUpdate checkAppUpdate(Context c) throws Exception {

@@ -624,18 +624,25 @@ public class MainActivity extends Activity {
     }
 
     private void checkAppUpdate() {
-        final ProgressDialog pd = showProgress("正在检查新版本…");
+        final ProgressDialog pd = UpdateUi.checking(this);
+        final boolean[] cancelled = {false};
+        pd.setOnCancelListener(d -> cancelled[0] = true);
         new Thread(() -> {
             try {
                 final UpdateManager.AppUpdate u = UpdateManager.checkAppUpdate(this);
                 int current = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
                 ui.post(() -> {
-                    pd.dismiss();
+                    if (cancelled[0]) return;
+                    UpdateUi.dismissIfShowing(pd);
                     if (u != null && u.versionCode > current) showUpdateDialog(u);
                     else Toast.makeText(this, "已是最新版本", Toast.LENGTH_SHORT).show();
                 });
             } catch (Exception e) {
-                ui.post(() -> { pd.dismiss(); Toast.makeText(this, "检查失败：" + e.getMessage(), Toast.LENGTH_LONG).show(); });
+                ui.post(() -> {
+                    if (cancelled[0]) return;
+                    UpdateUi.dismissIfShowing(pd);
+                    UpdateUi.showCheckError(this, e.getMessage(), this::checkAppUpdate);
+                });
             }
         }).start();
     }
@@ -785,14 +792,6 @@ public class MainActivity extends Activity {
     private void hideKeyboard() {
         InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
         if (imm != null) imm.hideSoftInputFromWindow(etSearch.getWindowToken(), 0);
-    }
-
-    private ProgressDialog showProgress(String msg) {
-        ProgressDialog pd = new ProgressDialog(this);
-        pd.setMessage(msg);
-        pd.setCancelable(false);
-        pd.show();
-        return pd;
     }
 
     private void openUrl(String url) {

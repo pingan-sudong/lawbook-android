@@ -16,17 +16,23 @@ public class NetUtil {
     }
 
     public static String get(String url) throws Exception {
-        return request(url, "GET", null);
+        return request(url, "GET", null, 15000, 30000);
+    }
+
+    /** 可指定连接/读取超时的 GET（更新清单等小响应使用更短超时，避免长时间卡住）。 */
+    public static String get(String url, int connectMs, int readMs) throws Exception {
+        return request(url, "GET", null, connectMs, readMs);
     }
 
     public static String postJson(String url, String json) throws Exception {
-        return request(url, "POST", json);
+        return request(url, "POST", json, 15000, 30000);
     }
 
-    private static String request(String url, String method, String body) throws Exception {
+    private static String request(String url, String method, String body,
+                                  int connectMs, int readMs) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-        c.setConnectTimeout(15000);
-        c.setReadTimeout(30000);
+        c.setConnectTimeout(connectMs);
+        c.setReadTimeout(readMs);
         c.setRequestMethod(method);
         c.setRequestProperty("User-Agent", "LawBook-Android/1.0 (Android)");
         c.setRequestProperty("Accept", "application/json,text/plain,*/*");

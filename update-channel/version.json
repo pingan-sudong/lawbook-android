@@ -1,14 +1,14 @@
 {
-  "versionCode": 18,
-  "versionName": "1.0.17",
-  "changelog": "1. 修复安装包完整性校验：下载后按清单期望字节数与 SHA-256 双重核对，截断/损坏包自动删除并切换下一个下载源，不再把坏包送入安装器；2. 下载读取按 Content-Length 校验实际字节，断流即判失败；3. 字节码 min-api 与最低系统版本对齐到 21，提升老机型兼容；4. 离线法规库沿用 v1.0.14 全量数据包（36,392 部，数据日期 2026-12-21）。",
-  "apkUrl": "https://gitee.com/sudong22/lawbook-android/releases/download/v1.0.17/lawbook-android-v1.0.17.apk",
+  "versionCode": 19,
+  "versionName": "1.0.18",
+  "changelog": "1. 检查更新改为多下载源并发竞速，弱网下约 15 秒内给出结果，不再串行等待；2. 检查过程可随时取消，超时或网络受限时弹出明确提示，可一键重试或手动下载安装包；3. 下载仍按期望大小与 SHA-256 双重校验，损坏包自动换源重下。",
+  "apkUrl": "https://gitee.com/sudong22/lawbook-android/releases/download/v1.0.18/lawbook-android-v1.0.18.apk",
   "apkUrls": [
-    "https://gitee.com/sudong22/lawbook-android/releases/download/v1.0.17/lawbook-android-v1.0.17.apk",
-    "https://github.com/pingan-sudong/lawbook-android/releases/download/v1.0.17/lawbook-android-v1.0.17.apk"
+    "https://gitee.com/sudong22/lawbook-android/releases/download/v1.0.18/lawbook-android-v1.0.18.apk",
+    "https://github.com/pingan-sudong/lawbook-android/releases/download/v1.0.18/lawbook-android-v1.0.18.apk"
   ],
-  "apkSize": 56597678,
-  "apkSha256": "4603cf42120ba194d65afbb0a70ed86eb3237a112f6ba78f859264d82cc6af56",
+  "apkSize": 56601774,
+  "apkSha256": "8bbc72a46171928659e87f8493afc6c8f1c5470f74a302e1d39a94e6b6060b60",
   "dataVersion": "2026-12-21",
   "dataUrl": "https://github.com/pingan-sudong/lawbook-android/releases/download/v1.0.14/lawbook-data-full-v1.0.14.zip",
   "dataUrls": [

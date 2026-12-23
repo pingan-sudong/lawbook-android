@@ -43,10 +43,10 @@ def get(url, timeout=14):
     with urllib.request.urlopen(req, timeout=timeout) as r:
         raw = r.read(1200000)
     # 住建部等部委官网的规章库列表由 jpaas 动态接口渲染，返回 {"data":{"html":"..."}}
-    if 'jpaas-publish-server/front/page/build/unit' in url:
+    if 'jpaas-publish-server/front/page/build/unit' in url or raw.lstrip()[:1] == b'{':
         try:
             j = json.loads(raw.decode('utf-8'))
-            h = (j.get('data') or {}).get('html') or ''
+            h = (j.get('data') or {}).get('html') or j.get('html') or ''
             if h:
                 return h
         except Exception:
@@ -142,7 +142,7 @@ ISSUER_RULES = [
     ('设区市人大常委会', '地方性法规', re.compile(r'(?:[\u4e00-\u9fa5]{2,10}(?:市|自治州|盟|地区))人民代表大会常务委员会')),
     ('省级人民政府', '地方政府规章', re.compile(r'(?:[\u4e00-\u9fa5]{2,8}(?:省|自治区)|北京市|天津市|上海市|重庆市)人民政府令第?\s*\d+\s*号')),
     ('设区市人民政府', '地方政府规章', re.compile(r'[\u4e00-\u9fa5]{2,10}(?:市|自治州)人民政府令第?\s*\d+\s*号')),
-    ('国务院部委', '部门规章', re.compile(r'[\u4e00-\u9fa5]{2,12}(?:(?:部|委员会|总局|署|局)(?:、[\u4e00-\u9fa5]{2,12}(?:部|委员会|总局|署|局))*)令第?\s*\d+\s*号')),
+    ('国务院部委', '部门规章', re.compile(r'[\u4e00-\u9fa5]{2,14}(?:(?:部|委员会|总局|总署|署|局|行)(?:[、,，\s]*[\u4e00-\u9fa5]{2,14}(?:部|委员会|总局|总署|署|局|行))*)令\s*(?:[〔\[（(]?\s*20\d\d\s*[〕\]）)年]?\s*)?第?\s*[一二三四五六七八九十百零\d]+\s*号')),
     ('中共中央', '党内法规', re.compile(r'中共中央印发')),
 ]
 CENTRAL_ISSUERS = {'中央军委', '国务院', '国务院部委', '中共中央'}
@@ -179,7 +179,7 @@ DOCNO_RULES = [
     ('主席令', re.compile(r'中华人民共和国主席令|主席令\s*[〔\[（(]?\s*第?\s*[一二三四五六七八九十百零\d]+')),
     ('国务院令', re.compile(r'国务院令\s*[〔\[（(]?\s*第?\s*[一二三四五六七八九十百零\d]+')),
     ('中央军委令', re.compile(r'(?:中央军事委员会|中央军委)(?:主席)?令')),
-    ('部委令', re.compile(r'[\u4e00-\u9fa5]{2,12}(?:(?:部|总局|总署|委员会|局)(?:、[\u4e00-\u9fa5]{2,12}(?:部|总局|总署|委员会|局))*)令\s*[〔\[（(]?\s*第?\s*[一二三四五六七八九十百零\d]+')),
+    ('部委令', re.compile(r'[\u4e00-\u9fa5]{2,14}(?:(?:部|总局|总署|署|委员会|局|行)(?:[、,，\s]*[\u4e00-\u9fa5]{2,14}(?:部|总局|总署|署|委员会|局|行))*)令\s*(?:[〔\[（(]?\s*20\d\d\s*[〕\]）)年]?\s*)?第?\s*[一二三四五六七八九十百零\d]+')),
     ('地方人大常委会公告', re.compile(r'(?:人民代表大会常务委员会|人大常委会)公告|公告\s*[（(〔\[]?\s*第?\s*[一二三四五六七八九十百零\d]+\s*号')),
     ('地方政府令', re.compile(r'[\u4e00-\u9fa5]{2,12}(?:省|自治区|市|自治州|县)?人民政府令')),
 ]
@@ -237,7 +237,8 @@ def _promulgation_ok(form, level, source):
         return False, '中央军委令属军事法规，与当前层级不符'
     if form == '未见发布文号':
         # 官网人大/政府/部委来源且正文完整时可放宽，但标注待核
-        if any(k in src for k in ('人大', '国防部', '政府', '司法部', '国务院')) or '军委' in src:
+        if (any(k in src for k in ('人大', '国防部', '政府', '司法部', '国务院', '部', '委', '局', '署', '行'))
+                or '军委' in src or '规章' in level):
             return True, '来源为官方网站，但正文未见公告/令文号，待核'
         return False, '无发布机关与文号，无法确认法规效力'
     return True, ''
@@ -478,7 +479,7 @@ REPEAL_PAT = re.compile(r'《([^《》]{4,80})》[^。；\n]{0,40}?(?:同时|一
 REPEAL_PAT2 = re.compile(r'废止《([^《》]{4,80})》')
 
 
-PUB_DECREE = re.compile(r'(20\d{2})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日[^。；\n]{0,80}?令\s*第?\s*[一二三四五六七八九十百零\d]+\s*号\s*(?:公布|发布)')
+PUB_DECREE = re.compile(r'(20\d{2})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日[^。；\n]{0,120}?令\s*(?:[〔\[（(]?\s*20\d\d\s*[〕\]）)年]?\s*)?第?\s*[一二三四五六七八九十百零\d]+\s*号\s*(?:公布|发布)')
 
 
 def pub_from_notice(blocks):
@@ -705,7 +706,57 @@ def extract_pdf(url, link_title=''):
         return None
 
 
+NFRA_LIST = '/cn/static/data/DocInfo/SelectDocByItemIdAndChild/'
+NFRA_DOC = '/cn/static/data/DocInfo/SelectByDocId/'
+
+
+def extract_nfra(url, link_title=''):
+    """国家金融监督管理总局全文静态 JSON：docClob 正文 + caption 公布/施行依据。"""
+    try:
+        j = json.loads(get(url))
+        d = j.get('data') or {}
+        title = clean_law_title(d.get('docTitle') or link_title)
+        cap = re.sub(r'\s+', ' ', d.get('caption') or '').strip()
+        clob = d.get('docClob') or ''
+        soup = BeautifulSoup(clob, 'html.parser')
+        blocks = []
+        if cap:
+            blocks.append({'t': 'p', 'x': cap})
+        for el in soup.find_all(['h1', 'h2', 'h3', 'h4', 'p', 'li']):
+            t = re.sub(r'\s+', ' ', el.get_text(' ', strip=True)).strip()
+            if len(t) < 2 or PDF_CHROME.search(t):
+                continue
+            is_h = (el.name in ('h1', 'h2', 'h3', 'h4')
+                    or bool(re.match(r'^第[一二三四五六七八九十百零\d]+条', t))
+                    or bool(re.match(r'^第[一二三四五六七八九十百]+[章节]', t)))
+            blocks.append({'t': 'h' if is_h else 'p', 'x': t})
+        if sum(len(b['x']) for b in blocks) < 90:
+            return None
+        doc_id = re.search(r'data_docId=(\d+)', url)
+        page_url = ('https://www.nfra.gov.cn/nfra/#/cn/rulesDetail/' + doc_id.group(1)) if doc_id else ''
+        return {'title': title, 'date': norm_date((d.get('publishDate') or '')[:10]),
+                'blocks': blocks, 'pageUrl': page_url}
+    except Exception:
+        return None
+
+
 def discover(html, base):
+    # 国家金融监督管理总局规章库：静态 JSON 列表（data.rows），逐条指向全文 JSON
+    if NFRA_LIST in base:
+        try:
+            j = json.loads(html)
+            out = []
+            for r in (j.get('data') or {}).get('rows') or []:
+                doc_id = r.get('docId')
+                raw_t = re.sub(r'\s+', ' ', (r.get('docTitle') or r.get('docSubtitle') or '')).strip()
+                t = clean_law_title(raw_t)
+                if not doc_id or not t:
+                    continue
+                out.append({'title': t, 'raw_title': raw_t,
+                            'url': 'https://www.nfra.gov.cn/cn/static/data/DocInfo/SelectByDocId/data_docId=%s.json' % doc_id})
+            return out
+        except Exception:
+            return []
     soup = BeautifulSoup(html, 'html.parser')
     u0 = urlparse(base)
     out, seen = [], set()
@@ -770,7 +821,9 @@ def fetch_one(src):
             elif 'viewer.html' in l['url'] and 'file=' in l['url']:
                 from urllib.parse import unquote, parse_qs
                 pdfu = urljoin(l['url'], unquote(parse_qs(urlparse(l['url']).query).get('file', [''])[0]))
-            if pdfu:
+            if NFRA_DOC in l['url']:
+                d = extract_nfra(l['url'], l['title'])
+            elif pdfu:
                 d = extract_pdf(pdfu, l['title'])
             else:
                 d = extract_body(get(l['url']), l['url'], l['title'])
@@ -808,9 +861,12 @@ def fetch_one(src):
             detected_issuer, real_level, _ = detect_issuer(title, d['blocks'])
             pub = pub_from_notice(d['blocks']) or d['date'] or ''
             eff = extract_effective(d['blocks'], pub)
+            # 修正后重新公布的全文常沿用原条例施行日，会出现「施行早于公布」；按公布日标注
+            if eff and pub and eff < pub:
+                eff = pub
             items.append({
                 'title': title, 'date': pub, 'from': eff, 'status': law_status(eff, pub, ''),
-                'source': name, 'url': l['url'],
+                'source': name, 'url': d.get('pageUrl') or l['url'],
                 'level': real_level or level, 'key': 'CUSTOM/' + re.sub(r'\W+', '', name) + '/' + h,
                 'blocks': d['blocks'], 'issuer': detected_issuer, 'issuerNote': issuer_note
             })
@@ -894,7 +950,7 @@ def main():
     conf = json.loads(io.open(CONF, encoding='utf-8').read())
     sources = conf.get('sources', [])
     all_items, status, all_mentions = [], [], []
-    with concurrent.futures.ThreadPoolExecutor(max_workers=10) as ex:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=16) as ex:
         for name, items, nlinks, errs, mentions in ex.map(fetch_one, sources):
             all_items.extend(items)
             all_mentions.extend(mentions)
@@ -952,7 +1008,10 @@ def main():
     for x in uniq:
         pub = pub_from_notice(x.get('blocks') or []) or x.get('date') or ''
         x['date'] = pub
-        x['from'] = extract_effective(x.get('blocks') or [], pub) or x.get('from') or ''
+        eff = extract_effective(x.get('blocks') or [], pub) or x.get('from') or ''
+        if eff and pub and eff < pub:
+            eff = pub
+        x['from'] = eff
         x['status'] = law_status(x.get('from') or '', pub, today)
         prom, ev = detect_promulgation(x['title'], x.get('blocks') or [])
         x['promulgation'] = prom

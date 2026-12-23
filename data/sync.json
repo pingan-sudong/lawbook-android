@@ -1,5 +1,5 @@
 {
-  "lastDate": "2026-12-21",
+  "lastDate": "2026-12-23",
   "gapInfo": {
     "date": "2026-12-22",
     "officialOk": 6,
@@ -9,8 +9,11 @@
     "yuandianAdded": 0,
     "needLocalFill": false
   },
-  "revision": "2026-12-23-65e31a8a23",
-  "upserts": 72,
+  "revision": "2026-12-23-bcfeb5aefe",
+  "upserts": 87,
   "drops": 0,
-  "dedupe": 0
+  "dedupe": 0,
+  "customHash": "2ed1c52147",
+  "customLatest": "银行保险机构金融消费投诉处理管理办法",
+  "customCount": 86
 }

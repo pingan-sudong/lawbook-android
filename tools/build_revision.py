@@ -35,8 +35,25 @@ def _load(path, default=None):
         return default
 
 
-def _upsert_from_custom(item):
-    return {
+def _embedded_keys():
+    """读取 web/index.html 内联的 __CUSTOM_DELTA_B64，返回已随 App 内嵌的条目 key。"""
+    import base64, gzip, re
+    keys = set()
+    try:
+        s = io.open(os.path.join(WEB, 'index.html'), encoding='utf-8', errors='ignore').read()
+        m = re.search(r'window\.__CUSTOM_DELTA_B64="([^"]+)"', s)
+        if m:
+            d = json.loads(gzip.decompress(base64.b64decode(m.group(1))).decode('utf-8'))
+            for it in d.get('items', []) or []:
+                if it.get('key'):
+                    keys.add(it['key'])
+    except Exception:
+        pass
+    return keys
+
+
+def _upsert_from_custom(item, with_blocks=False):
+    u = {
         'title': item.get('title', ''),
         'date': item.get('date') or item.get('pub') or '',
         'from': item.get('from') or item.get('effective') or '',
@@ -47,6 +64,11 @@ def _upsert_from_custom(item):
         'source': item.get('source') or '',
         'url': item.get('url') or '',
     }
+    # 未随 App 内嵌的新增法规：把全文段落一并下发，确保旧版同步后直接离线阅读全文，
+    # 不会因 custom-delta.json 被 CDN 缓存命中旧版而退化成「跳转官网」。
+    if with_blocks and item.get('blocks'):
+        u['blocks'] = item['blocks']
+    return u
 
 
 def _upsert_from_add(item):
@@ -81,11 +103,13 @@ def build():
         if isinstance(it, dict):
             push(_upsert_from_add(it))
 
-    # 省级法规包：仅元信息，全文仍由 custom-delta.json 下发
+    # 省级/部委法规包：已内嵌条目仅元信息（全文由 custom-delta.json 下发）；
+    # 未内嵌的新增条目附带全文段落，保证旧版同步即可离线阅读。
+    embedded = _embedded_keys()
     cpack = _load(os.path.join(WEB, 'custom-delta.json'), {}) or {}
     for it in cpack.get('items', []) or []:
         if isinstance(it, dict):
-            push(_upsert_from_custom(it))
+            push(_upsert_from_custom(it, with_blocks=(it.get('key') not in embedded)))
 
     drops, dedupe = [], []
     extra = _load(EXTRA, {}) or {}

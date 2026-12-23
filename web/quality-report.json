@@ -1,7 +1,7 @@
 {
-  "generated": "2026-12-22",
-  "kept": 67,
-  "dropped": 61,
+  "generated": "2026-12-23",
+  "kept": 86,
+  "dropped": 0,
   "totalDropped": 61,
   "byCode": [
     {
@@ -62,6 +62,14 @@
       "date": "2026-05-29",
       "source": "西藏人大",
       "url": "http://www.xizangrd.gov.cn/lfgz/46720",
+      "reason": "未能从正文确认发布文号（人大公告/政府令），待元典核验",
+      "kind": "verify"
+    },
+    {
+      "name": "邮政业国家标准和行业标准审查管理规定",
+      "date": "2026-03-19",
+      "source": "国家邮政局规章",
+      "url": "https://www.spb.gov.cn/gjyzj/c100009/c100012/202602/9af71dba39834d0e81073eadd312b620.shtml",
       "reason": "未能从正文确认发布文号（人大公告/政府令），待元典核验",
       "kind": "verify"
     }
@@ -494,5 +502,7 @@
       "date": "2020-07-30",
       "source": "湖南人大"
     }
-  ]
+  ],
+  "sources": 81,
+  "sourcesOk": 18
 }

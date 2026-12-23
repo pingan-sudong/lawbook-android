@@ -337,9 +337,23 @@ def main():
     try:
         import build_revision
         rev = build_revision.build()
+        try:
+            import hashlib
+            _cp = os.path.join(ROOT, 'web', 'custom-delta.json')
+            _cbytes = io.open(_cp, 'rb').read()
+            custom_hash = hashlib.md5(_cbytes).hexdigest()[:10]
+            _cpack = json.loads(_cbytes.decode('utf-8'))
+            _citems = _cpack.get('items', []) or []
+            custom_latest = max(_citems, key=lambda x: x.get('date') or '').get('title', '') if _citems else ''
+            custom_count = len(_citems)
+        except Exception:
+            custom_hash, custom_latest, custom_count = '', '', 0
         sync_meta = {
             'lastDate': state.get('lastDate', ''),
             'gapInfo': gap_info,
+            'customHash': custom_hash,
+            'customLatest': custom_latest,
+            'customCount': custom_count,
             'revision': rev.get('revision', ''),
             'upserts': len(rev.get('upserts', [])),
             'drops': len(rev.get('drops', [])),

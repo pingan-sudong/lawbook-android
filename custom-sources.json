@@ -1,5 +1,5 @@
 {
-  "note": "全国 31 个省级人大官网 + 住房和城乡建设部规章库（部门规章）。浏览器直连受跨域限制，由每日定时任务在服务端抓取，生成 web/custom-delta.json 供网页版与 APK 在线同步。",
+  "note": "全国 31 个省级人大官网 + 国防部 + 国务院 46 个组成部门/直属机构/部委管理局官网（部门规章），含金融监管总局规章库。浏览器直连受跨域限制，由每日定时任务在服务端抓取，生成 web/custom-delta.json 供网页版与 APK 在线同步。",
   "sources": [
     {
       "name": "北京人大",
@@ -288,6 +288,392 @@
       "max": 10,
       "urls": [
         "https://www.mohurd.gov.cn/api-gateway/jpaas-publish-server/front/page/build/unit?parseType=bulidstatic&webId=86ca573ec4df405db627fdc2493677f3&tplSetId=fc259c381af3496d85e61997ea7771cb&pageType=column&tagId=%E5%86%85%E5%AE%B91&editType=null&pageId=DDOs7kRcD3aqX6vDea1GY"
+      ]
+    },
+    {
+      "name": "生态环境部规章",
+      "level": "部门规章",
+      "max": 10,
+      "urls": [
+        "https://www.mee.gov.cn/gzk/"
+      ]
+    },
+    {
+      "name": "国家保密局规章",
+      "level": "部门规章",
+      "max": 10,
+      "urls": [
+        "https://www.gjbmj.gov.cn/409049/461457/index.html"
+      ]
+    },
+    {
+      "name": "国家邮政局规章",
+      "level": "部门规章",
+      "max": 10,
+      "urls": [
+        "https://www.spb.gov.cn/gjyzj/c100009/c100012/common_list.shtml"
+      ]
+    },
+    {
+      "name": "教育部令",
+      "level": "部门规章",
+      "max": 10,
+      "urls": [
+        "http://www.moe.gov.cn/jyb_sjzl/s6008/",
+        "http://www.moe.gov.cn/srcsite/A02/s5911/moe_621/"
+      ]
+    },
+    {
+      "name": "中国气象局规章",
+      "level": "部门规章",
+      "max": 10,
+      "urls": [
+        "http://www.cma.gov.cn/gzk/index.html"
+      ]
+    },
+    {
+      "name": "国家档案局规章",
+      "level": "部门规章",
+      "max": 10,
+      "urls": [
+        "https://www.saac.gov.cn/daj/xzfgk/xzfgk.shtml"
+      ]
+    },
+    {
+      "name": "国防科工局规章",
+      "level": "部门规章",
+      "max": 10,
+      "urls": [
+        "https://www.sastind.gov.cn/n10086167/n10086221/index.html"
+      ]
+    },
+    {
+      "name": "国资委规章",
+      "level": "部门规章",
+      "max": 10,
+      "urls": [
+        "http://www.sasac.gov.cn/n2588035/n2588320/index.html"
+      ]
+    },
+    {
+      "name": "审计署法规",
+      "level": "部门规章",
+      "max": 10,
+      "urls": [
+        "https://www.audit.gov.cn/n6/n36/index.html"
+      ]
+    },
+    {
+      "name": "国家能源局法规",
+      "level": "部门规章",
+      "max": 10,
+      "urls": [
+        "https://www.nea.gov.cn/nyflfg/index.htm"
+      ]
+    },
+    {
+      "name": "民政部法规",
+      "level": "部门规章",
+      "max": 10,
+      "urls": [
+        "https://www.mca.gov.cn/n156/n188/index.html"
+      ]
+    },
+    {
+      "name": "农业农村部令",
+      "level": "部门规章",
+      "max": 10,
+      "urls": [
+        "https://www.moa.gov.cn/",
+        "https://www.moa.gov.cn/gk/zcfg/"
+      ]
+    },
+    {
+      "name": "商务部政策",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "https://www.mofcom.gov.cn/zwgk/zcfb/index.html"
+      ]
+    },
+    {
+      "name": "广电总局规章",
+      "level": "部门规章",
+      "max": 10,
+      "urls": [
+        "https://www.nrta.gov.cn/col/col1588/index.html"
+      ]
+    },
+    {
+      "name": "国家医保局法规",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "https://www.nhsa.gov.cn/col/col104/index.html"
+      ]
+    },
+    {
+      "name": "人民银行法规",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "http://www.pbc.gov.cn/tiaofasi/144941/index.html"
+      ]
+    },
+    {
+      "name": "国家林草局法规",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "https://www.forestry.gov.cn/govpublic-index.htm"
+      ]
+    },
+    {
+      "name": "国家疾控局法规",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "https://www.ndcpa.gov.cn/jbkzzx/c100012/common/list.html"
+      ]
+    },
+    {
+      "name": "证监会法规",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "https://www.csrc.gov.cn/csrc/c101953/zfxxgk_zdgk.shtml"
+      ]
+    },
+    {
+      "name": "市场监管总局法规",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/fgs/"
+      ]
+    },
+    {
+      "name": "交通运输部政策",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "https://www.mot.gov.cn/gongkai/zcjd/index.html"
+      ]
+    },
+    {
+      "name": "自然资源部公开",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "https://www.mnr.gov.cn/gk/tzgg/"
+      ]
+    },
+    {
+      "name": "应急管理部法规",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "https://www.mem.gov.cn/gk/zfxxgkpt/fdzdgknr/"
+      ]
+    },
+    {
+      "name": "体育总局政策",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "https://www.sport.gov.cn/gdnps/html/zhengce/index.jsp"
+      ]
+    },
+    {
+      "name": "国家统计局政策",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "http://www.stats.gov.cn/xxgk/list1.html"
+      ]
+    },
+    {
+      "name": "外交部政策文件",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "https://www.mfa.gov.cn/web/ziliao_674904/zcwj_674915/"
+      ]
+    },
+    {
+      "name": "中国地震局法规",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "https://www.cea.gov.cn/cea/zwgk/5739581/index.html"
+      ]
+    },
+    {
+      "name": "工业和信息化部政策",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "https://www.miit.gov.cn/zwgk/zcwj/index.html"
+      ]
+    },
+    {
+      "name": "发展改革委令",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "https://www.ndrc.gov.cn/xxgk/wjk/index.html?tab=fzggwl"
+      ]
+    },
+    {
+      "name": "税务总局法规",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "https://www.chinatax.gov.cn/chinatax/n810341/n810755/index.html"
+      ]
+    },
+    {
+      "name": "文化和旅游部政策",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "https://www.mct.gov.cn/"
+      ]
+    },
+    {
+      "name": "水利部政策",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "https://www.mwr.gov.cn/zwgk/zfxxgkml/"
+      ]
+    },
+    {
+      "name": "国家卫生健康委政策",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "https://www.nhc.gov.cn/"
+      ]
+    },
+    {
+      "name": "海关总署政策",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "http://www.customs.gov.cn/"
+      ]
+    },
+    {
+      "name": "公安部政策",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "https://www.mps.gov.cn/"
+      ]
+    },
+    {
+      "name": "司法部政策",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "https://www.moj.gov.cn/"
+      ]
+    },
+    {
+      "name": "财政部政策",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "https://www.mof.gov.cn/"
+      ]
+    },
+    {
+      "name": "人力资源社会保障部政策",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "https://www.mohrss.gov.cn/"
+      ]
+    },
+    {
+      "name": "国家药监局法规",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "https://www.nmpa.gov.cn/xxgk/fgwj/bmgzh/index.html"
+      ]
+    },
+    {
+      "name": "国家知识产权局政策",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "https://www.cnipa.gov.cn/"
+      ]
+    },
+    {
+      "name": "科技部政策",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "https://www.most.gov.cn/"
+      ]
+    },
+    {
+      "name": "国家铁路局法规",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "https://www.nra.gov.cn/xxgk/xxgkml/zcfg/gfxwj/"
+      ]
+    },
+    {
+      "name": "民航局法规",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "https://www.caac.gov.cn/XXGK/XXGK/GFXWJ/"
+      ]
+    },
+    {
+      "name": "国家移民管理局政策",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "https://www.nia.gov.cn/"
+      ]
+    },
+    {
+      "name": "国家宗教事务局政策",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "https://www.sara.gov.cn/"
+      ]
+    },
+    {
+      "name": "国家数据局政策",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "https://www.nda.gov.cn/"
+      ]
+    },
+    {
+      "name": "退役军人事务部政策",
+      "level": "部门规章",
+      "max": 8,
+      "urls": [
+        "https://www.mva.gov.cn/"
+      ]
+    },
+    {
+      "name": "金融监管总局规章",
+      "level": "部门规章",
+      "max": 10,
+      "urls": [
+        "https://www.nfra.gov.cn/cn/static/data/DocInfo/SelectDocByItemIdAndChild/data_itemId=4214,pageIndex=1,pageSize=18.json"
       ]
     }
   ]

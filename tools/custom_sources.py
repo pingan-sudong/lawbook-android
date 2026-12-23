@@ -1264,6 +1264,27 @@ def main():
     rlist = list(rseen.values())
     if rlist:
         print(f'效力核验：发现 {len(rlist)} 部被新法明文废止的旧法')
+    # 全文修复补丁：人工修订中带 blocks 的条目并入 custom-delta.json。
+    # v1.0.5~v1.0.10 的 applyRevision 不处理 blocks，仅此通道会把全文写入 FT[key]，
+    # 保证旧版启动/点更新后即可离线阅读全文，不再因 URL 拼接 404 而无全文。
+    extra_path = os.path.join(ROOT, 'web', 'revision-extra.json')
+    if os.path.exists(extra_path):
+        try:
+            extra = json.loads(io.open(extra_path, encoding='utf-8').read())
+            exists = {x.get('key') for x in uniq}
+            for u in extra.get('upserts', []) or []:
+                if not isinstance(u, dict) or not u.get('blocks') or not u.get('key'):
+                    continue
+                if u['key'] in exists:
+                    continue
+                uniq.append({'title': u.get('title', ''), 'date': u.get('date', ''),
+                             'from': u.get('from', ''), 'status': u.get('status', 'current'),
+                             'level': u.get('level', ''), 'key': u['key'],
+                             'source': u.get('source', '全文修复补丁'),
+                             'url': u.get('url', ''), 'blocks': u['blocks']})
+                exists.add(u['key'])
+        except Exception as e:
+            print('合并全文修复补丁失败：', e)
     out = {'generated': today, 'count': len(uniq), 'repeals': rlist, 'items': uniq}
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     io.open(OUT, 'w', encoding='utf-8').write(json.dumps(out, ensure_ascii=False))

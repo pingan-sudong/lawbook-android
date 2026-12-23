@@ -9,13 +9,13 @@
     "yuandianAdded": 0,
     "needLocalFill": false
   },
-  "revision": "2026-12-23-5aa7e0d515",
+  "revision": "2026-12-23-1bba6485c1",
   "upserts": 88,
   "drops": 0,
   "dedupe": 0,
-  "customHash": "9abd9e6e9c",
+  "customHash": "5ac60c49c0",
   "customLatest": "银行保险机构金融消费投诉处理管理办法",
-  "customCount": 86,
+  "customCount": 87,
   "urlMapVersion": "2026-12-23",
   "urlMapCount": 36458
 }

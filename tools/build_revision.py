@@ -118,9 +118,17 @@ def build():
     for g in extra.get('dedupe', []) or []:
         dedupe.append(g)
     for u in extra.get('upserts', []) or []:
-        # 人工 upsert 置顶，优先于自动生成
-        if isinstance(u, dict):
-            upserts.insert(0, u)
+        # 人工 upsert 优先于自动生成；同 key+标题时覆盖自动条目，避免重复下发
+        if isinstance(u, dict) and u.get('title') and u.get('key'):
+            k = u['key'] + '|' + u['title']
+            if k in seen:
+                for idx, old in enumerate(upserts):
+                    if old.get('key') + '|' + old.get('title') == k:
+                        upserts[idx] = u
+                        break
+            else:
+                seen.add(k)
+                upserts.insert(0, u)
 
     body = {
         'schema': 1,

@@ -48,3 +48,9 @@ jobs:
           else
             echo "无新增法规，无需提交"
           fi
+
+      - name: 刷新 jsDelivr CDN 缓存（避免旧版客户端拿到过期数据）
+        run: |
+          for f in data/sync.json data/revision.json custom-delta.json data/laws.json; do
+            curl -fsS --max-time 20 "https://purge.jsdelivr.net/gh/pingan-sudong/lawbook-android@lawmanual-webview/$f" || true
+          done

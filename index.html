@@ -1642,14 +1642,6 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
     $('#sheetSub').textContent=esc(d.level||'')+' · '+(d.pub||'')+' 公布';
     const has=!!FT[key];
     const dl=getDL()[key];
-    if(d.isDelta && !d.isFull && !FT[key]){
-      $('#sheetSub').textContent='最新法规 · '+(d.pub||'')+' 公布 · 因数据滞后暂无全文';
-      $('#sheetBody').innerHTML='<button class="sheet-opt" data-act="official">🌐 前往国家法律法规数据库下载</button>'+
-        '<div class="sheet-sub" style="margin:.6rem 0 0">该法规为数据滞后补充的最新法规，本应用暂无全文。点击前往官方下载原文。</div>';
-      $('#sheet').classList.add('show');
-      $('#sheetBody').querySelectorAll('[data-act]').forEach(function(b){b.onclick=function(){closeSheet();toast('因数据滞后，请到官方下载。');setTimeout(function(){openExternal(d.officialUrl);},700);};});
-      return;
-    }
     $('#sheetBody').innerHTML=
       '<button class="sheet-opt" data-act="md">⬇ 下载 Markdown（.md）</button>'+
       '<button class="sheet-opt" data-act="pdf">⬇ 下载 PDF（自适配分页）</button>'+
@@ -1831,7 +1823,6 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
   // 在线数据多通道：jsDelivr（国内可达，优先）→ raw → Pages，任一成功即返回
   var CDN_BASES=[
     'https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@lawmanual-webview/',
-    'https://fastly.jsdelivr.net/gh/pingan-sudong/lawbook-android@lawmanual-webview/',
     'https://gcore.jsdelivr.net/gh/pingan-sudong/lawbook-android@lawmanual-webview/'
   ];
   async function fetchOnlineJson(rel,timeoutMs){
@@ -1841,6 +1832,32 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
       try{return await httpGetText(bases[i]+rel,timeoutMs||7000);}
       catch(e){lastErr=e;}
     }
+    throw lastErr||new Error('数据源不可达');
+  }
+  // 逐通道取 JSON 并校验内容：命中 CDN 旧缓存就自动换下一通道
+  async function fetchVerifiedJson(rel,check,timeoutMs){
+    var bases=CDN_BASES.concat([RAW_BASE,DATA_SOURCE+'/']);
+    var lastErr=null;
+    for(var i=0;i<bases.length;i++){
+      try{
+        var j=JSON.parse(await httpGetText(bases[i]+rel,timeoutMs||7000));
+        if(!check||check(j))return j;
+        lastErr=new Error('缓存过期');
+      }catch(e){lastErr=e;}
+    }
+    throw lastErr||new Error('数据源不可达');
+  }
+  // sync.json 本身也可能被 CDN 缓存：遍历通道取 revision 最新的一份
+  async function fetchSyncMeta(){
+    var bases=CDN_BASES.concat([RAW_BASE,DATA_SOURCE+'/']);
+    var best=null,lastErr=null;
+    for(var i=0;i<bases.length;i++){
+      try{
+        var j=JSON.parse(await httpGetText(bases[i]+'data/sync.json',6000));
+        if(j&&(!best||String(j.revision||'')>String(best.revision||'')))best=j;
+      }catch(e){lastErr=e;}
+    }
+    if(best)return best;
     throw lastErr||new Error('数据源不可达');
   }
   async function fetchCustomDelta(){
@@ -2075,7 +2092,7 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
     if(hint)hint.textContent='检查中…';
     try{toast('正在连接数据源…');}catch(e){}
     try{
-      const sync=JSON.parse(await fetchOnlineJson('data/sync.json',8000));
+      const sync=await fetchSyncMeta();
       const r=await syncNow(sync);
       const total=(r.custom||0)+(r.added||0)+(r.rev||0);
       if(hint)hint.textContent='数据源 '+(sync.lastDate||'—')+' · 修订层 '+(sync.revision||'—')+
@@ -2926,9 +2943,12 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
       if(c&&c.data){applyRevision(c.data);REV_APPLIED=c.revision||'';}
     }catch(e){}
   }
-  async function syncRevision(render){
+  async function syncRevision(render,syncMeta){
     try{
-      var rev=JSON.parse(await fetchOnlineJson('data/revision.json'));
+      var want=syncMeta&&syncMeta.revision;
+      var rev=await fetchVerifiedJson('data/revision.json',function(j){
+        return j&&j.revision&&(!want||j.revision===want);
+      });
       if(!rev||!rev.revision||rev.revision===REV_APPLIED)return 0;
       var n=applyRevision(rev);
       REV_APPLIED=rev.revision;revStore(rev);   // 整体替换缓存，不叠加旧修订
@@ -2940,7 +2960,7 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
   // 一次完整同步：省级/部委法规包 → 官方新增 → 数据修订层（删除旧数据、覆盖修正、带全文）
   async function syncNow(syncMeta){
     var res={custom:0,added:0,rev:0,err:''};
-    if(!syncMeta){try{syncMeta=JSON.parse(await fetchOnlineJson('data/sync.json',6000));}catch(e){}}
+    if(!syncMeta){try{syncMeta=await fetchSyncMeta();}catch(e){}}
     try{
       var cpack=await fetchCustomDeltaFresh(syncMeta);
       var crows=(cpack.items||[]).map(function(d){
@@ -2959,7 +2979,7 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
       res.added=gbMergeSilent(news);
       try{localStorage.setItem('law_silent_delta',JSON.stringify(news.slice(0,200)));}catch(e){}
     }catch(e){if(!res.err)res.err='官方增量不可达';}
-    try{res.rev=await syncRevision(false);}catch(e){}
+    try{res.rev=await syncRevision(false,syncMeta);}catch(e){}
     if(res.custom||res.added||res.rev){
       initStats();renderCurrent();
       try{var nt=gbRenderNotices();if(nt&&nt.length)gbToNotify(nt[0]);}catch(e){}

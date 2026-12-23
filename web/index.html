@@ -1487,7 +1487,7 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
   const DATA_SOURCE='https://pingan-sudong.github.io/lawbook-android';
   // 说明：已不再依赖 api.github.com（国内不可达），同步摘要改走 data/sync.json 多通道
   // 版本真相源：raw 立即生效，Pages 作 CDN 兜底；与 build.gradle 同步
-  const APP_VERSION='1.0.10', APP_VERSION_CODE=11;
+  const APP_VERSION='1.0.11', APP_VERSION_CODE=12;
   const RAW_BASE='https://raw.githubusercontent.com/pingan-sudong/lawbook-android/lawmanual-webview/';
   const VER_RAW=RAW_BASE+'version.json';
   const VER_PAGES=DATA_SOURCE+'/version.json';
@@ -1662,8 +1662,6 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
   // ---------- 导出 ----------
   async function doExport(fmt,keys){
     if(!keys.length){toast('请先选择法律');return;}
-    var dg=keys.map(function(k){return LAWS.find(function(x){return x.key===k;});}).filter(function(d){return d&&d.isDelta&&!d.isFull&&!FT[d.key];});
-    if(dg.length){toast('因数据滞后，请到官方下载。');setTimeout(function(){openExternal(dg[0].officialUrl);},700);return;}
     toast('正在准备全文…');
     for(const k of keys){ await ensureFulltext(k); }
     const ready=keys.filter(k=>FT[k]);
@@ -2607,20 +2605,15 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
       return;
     }
     box.innerHTML='<div class="sync-time" style="margin-bottom:6px">官方直采增量：未读 '+it.length+' 部（'+window.APP_FLK_DELTA.generated+' 抓取）</div>'+
-      '<div style="font-size:11px;line-height:1.6;color:var(--ink-3);margin-bottom:8px">阅读后自动移出，全部法规请到「全部」页检索；暂无全文的点击跳转官方下载。</div>'+
+      '<div style="font-size:11px;line-height:1.6;color:var(--ink-3);margin-bottom:8px">阅读后自动移出，全部法规请到「全部」页检索；点击直接阅读，全文自动在线获取并缓存。</div>'+
       it.map(function(x,i){return '<div class="delta-item" data-i="'+i+'" style="font-size:12px;line-height:1.6;color:var(--ink-2);padding:8px 6px;border-bottom:1px solid var(--line);cursor:pointer">'+
         '<div>'+esc(x.gbrq)+' &nbsp;'+esc(x.title)+'</div>'+
-        '<div style="font-size:11px;color:var(--ink-3);margin-top:2px">'+esc(x.source||'')+' · '+esc(x.flxz||'')+' · '+esc(x.zdjgName||'')+' &nbsp;<span style="color:var(--zhu)">'+(x.isFull?'在线阅读 ›':'去官方下载 ›')+'</span></div>'+
+        '<div style="font-size:11px;color:var(--ink-3);margin-top:2px">'+esc(x.source||'')+' · '+esc(x.flxz||'')+' · '+esc(x.zdjgName||'')+' &nbsp;<span style="color:var(--zhu)">'+(x.isFull?'在线阅读 ›':'在线获取 ›')+'</span></div>'+
       '</div>';}).join('');
     $$('#flkDeltaBox .delta-item').forEach(function(el){el.onclick=function(){
       var x=it[+el.dataset.i];if(!x)return;
       markLawRead('newlaw_'+(x.fullKey||x.title),x.fullKey||x.title);
-      if(x.isFull){openDoc(x.fullKey);return;}
-      toast('因数据滞后，请到官方下载。');
-      setTimeout(function(){
-        var u=x.officialUrl||('https://flk.npc.gov.cn/detail?bbbs='+encodeURIComponent(x.bbbs||'')+'&title='+encodeURIComponent(x.title||''));
-        openExternal(u);
-      },900);
+      openDoc(x.fullKey);
     };});
   }
   function gbOpenNoticeView(){

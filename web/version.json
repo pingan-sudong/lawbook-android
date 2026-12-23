@@ -1,9 +1,9 @@
 {
-  "versionCode": 15,
-  "versionName": "1.0.14",
+  "versionCode": 16,
+  "versionName": "1.0.15",
   "date": "2026-12-23",
   "apkUrl": "https://pingan-sudong.github.io/lawbook-android/lawmanual-webview.apk",
-  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@8d690a0/lawmanual-webview.apk",
-  "changelog": "修复含书名号等法规在线正文 404：内嵌官网 36458 条真实 URL 映射并支持在线更新，补齐缺失全文，失败页新增重新获取",
+  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@lawmanual-webview/lawmanual-webview.apk",
+  "changelog": "修复部分手机下载完成后不弹安装确认：3 秒无响应自动改用系统安装确认页，并支持免重复下载的「再次弹出安装」",
   "minVersionCode": 1
 }

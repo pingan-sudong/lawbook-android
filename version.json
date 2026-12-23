@@ -3,7 +3,7 @@
   "versionName": "1.0.11",
   "date": "2026-12-23",
   "apkUrl": "https://pingan-sudong.github.io/lawbook-android/lawmanual-webview.apk",
-  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@lawmanual-webview/lawmanual-webview.apk",
+  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@1adb148/lawmanual-webview.apk",
   "changelog": "修复新增法规点击跳官网：修订层直接携带全文、点击不再跳外链；同步时按修订号/最新条目逐通道校验，命中 CDN 旧缓存自动切换；接入金融监管总局等 47 个部委官网源，内嵌 86 部最新法规",
   "minVersionCode": 1
 }

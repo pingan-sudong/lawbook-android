@@ -19,25 +19,9 @@
   "needsYuandian": [
     {
       "name": "西藏自治区宗教事务条例",
-      "date": "2026-02-28",
+      "date": "2026-02-03",
       "source": "西藏人大",
       "url": "http://www.xizangrd.gov.cn/lfgz/46502",
-      "reason": "未能从正文确认发布文号（人大公告/政府令），待元典核验",
-      "kind": "verify"
-    },
-    {
-      "name": "西藏自治区大气污染防治条例",
-      "date": "2026-09-29",
-      "source": "西藏人大",
-      "url": "http://www.xizangrd.gov.cn/lfgz/47009",
-      "reason": "未能从正文确认发布文号（人大公告/政府令），待元典核验",
-      "kind": "verify"
-    },
-    {
-      "name": "西藏自治区文物保护条例",
-      "date": "2026-05-29",
-      "source": "西藏人大",
-      "url": "http://www.xizangrd.gov.cn/lfgz/46719",
       "reason": "未能从正文确认发布文号（人大公告/政府令），待元典核验",
       "kind": "verify"
     },
@@ -50,24 +34,16 @@
       "kind": "verify"
     },
     {
-      "name": "西藏自治区实施《中华人民共和国畜牧法》办法",
-      "date": "2026-05-28",
+      "name": "西藏自治区家庭教育促进条例",
+      "date": "2026-09-26",
       "source": "西藏人大",
-      "url": "http://www.xizangrd.gov.cn/lfgz/46717",
-      "reason": "未能从正文确认发布文号（人大公告/政府令），待元典核验",
-      "kind": "verify"
-    },
-    {
-      "name": "西藏自治区固体废物污染环境防治条例",
-      "date": "2026-05-29",
-      "source": "西藏人大",
-      "url": "http://www.xizangrd.gov.cn/lfgz/46720",
+      "url": "http://www.xizangrd.gov.cn/lfgz/47004",
       "reason": "未能从正文确认发布文号（人大公告/政府令），待元典核验",
       "kind": "verify"
     },
     {
       "name": "邮政业国家标准和行业标准审查管理规定",
-      "date": "2026-03-19",
+      "date": "2026-01-26",
       "source": "国家邮政局规章",
       "url": "https://www.spb.gov.cn/gjyzj/c100009/c100012/202602/9af71dba39834d0e81073eadd312b620.shtml",
       "reason": "未能从正文确认发布文号（人大公告/政府令），待元典核验",

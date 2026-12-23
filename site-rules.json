@@ -1,0 +1,257 @@
+{
+  "version": 1,
+  "policy": "新增自定义数据源前，必须先用 tools/probe_site.py 获取该站真实 HTML 结构，再按站点结构写选择器/正则规则并登记到本文件；未登记规则的站点，抓取程序直接拒绝提取，禁止套用统一模板。",
+  "workflow": [
+    "1. 探测：python3 tools/probe_site.py --source \"<源名称>\" 或 --list <列表页URL> / --url <详情页URL>",
+    "2. 写规则：对照探测报告的容器候选、首末段预览、列表路径模式，在本文件 rules 中按 host + pathRe 登记独立规则",
+    "3. 校验：python3 tools/probe_site.py --verify <详情页URL>（确认条文数、首末段无新闻/解读夹杂）",
+    "4. 入库：校验通过后再把源加入 custom-sources.json 参与每日抓取"
+  ],
+  "rules": [
+    {
+      "host": "hppc.gov.cn",
+      "pathRe": "",
+      "type": "html",
+      "selectors": [
+        "#endtext",
+        ".con_details"
+      ],
+      "excludes": [
+        ".sidebar",
+        ".sideBox",
+        ".footWrap",
+        ".share"
+      ],
+      "tailCut": null,
+      "finalArticleCut": false,
+      "source": "probed-v1.0.12"
+    },
+    {
+      "host": "shrd.gov.cn",
+      "pathRe": "",
+      "type": "html",
+      "selectors": [
+        ".article-nr"
+      ],
+      "excludes": [],
+      "tailCut": null,
+      "finalArticleCut": false,
+      "source": "probed-v1.0.12"
+    },
+    {
+      "host": "hbrd.gov.cn",
+      "pathRe": "",
+      "type": "html",
+      "selectors": [
+        ".m_ct_txt"
+      ],
+      "excludes": [],
+      "tailCut": null,
+      "finalArticleCut": false,
+      "source": "probed-v1.0.12"
+    },
+    {
+      "host": "jsrd.gov.cn",
+      "pathRe": "",
+      "type": "html",
+      "selectors": [
+        "#mainText.articalCont",
+        ".TRS_Editor",
+        ".zwzt"
+      ],
+      "excludes": [],
+      "tailCut": null,
+      "finalArticleCut": false,
+      "source": "probed-v1.0.12"
+    },
+    {
+      "host": "gdpc.gov.cn",
+      "pathRe": "",
+      "type": "html",
+      "selectors": [
+        ".article_con"
+      ],
+      "excludes": [],
+      "tailCut": null,
+      "finalArticleCut": false,
+      "source": "probed-v1.0.12"
+    },
+    {
+      "host": "xizangrd.gov.cn",
+      "pathRe": "",
+      "type": "html",
+      "selectors": [
+        ".context"
+      ],
+      "excludes": [],
+      "tailCut": null,
+      "finalArticleCut": false,
+      "source": "probed-v1.0.12"
+    },
+    {
+      "host": "henanrd.gov.cn",
+      "pathRe": "",
+      "type": "html",
+      "selectors": [
+        ".list_fl_detail .content",
+        ".content"
+      ],
+      "excludes": [
+        ".list_fr_top"
+      ],
+      "tailCut": null,
+      "finalArticleCut": false,
+      "source": "probed-v1.0.12"
+    },
+    {
+      "host": "gzrd.gov.cn",
+      "pathRe": "",
+      "type": "html",
+      "selectors": [
+        ".view",
+        ".trs_editor_view"
+      ],
+      "excludes": [],
+      "tailCut": null,
+      "finalArticleCut": false,
+      "source": "probed-v1.0.12"
+    },
+    {
+      "host": "bjrd.gov.cn",
+      "pathRe": "",
+      "type": "html",
+      "selectors": [
+        "#zhengwen",
+        ".zhengwen"
+      ],
+      "excludes": [],
+      "tailCut": null,
+      "finalArticleCut": false,
+      "source": "probed-v1.0.12"
+    },
+    {
+      "host": "hljrd.gov.cn",
+      "pathRe": "",
+      "type": "html",
+      "selectors": [
+        ".renda_con"
+      ],
+      "excludes": [],
+      "tailCut": null,
+      "finalArticleCut": false,
+      "source": "probed-v1.0.12"
+    },
+    {
+      "host": "hainanpc.gov.cn",
+      "pathRe": "",
+      "type": "html",
+      "selectors": [
+        ".news-detail-desc"
+      ],
+      "excludes": [],
+      "tailCut": null,
+      "finalArticleCut": true,
+      "source": "probed-v1.0.12"
+    },
+    {
+      "host": "hnrd.gov.cn",
+      "pathRe": "",
+      "type": "html",
+      "selectors": [
+        "section.detail_article_content",
+        ".detail_article_content"
+      ],
+      "excludes": [
+        ".aside_wrap"
+      ],
+      "tailCut": null,
+      "finalArticleCut": false,
+      "source": "probed-v1.0.12"
+    },
+    {
+      "host": "mohurd.gov.cn",
+      "pathRe": "",
+      "type": "html",
+      "selectors": [
+        ".gz-page-content",
+        ".editor-content"
+      ],
+      "excludes": [
+        ".gz-page-header"
+      ],
+      "tailCut": null,
+      "finalArticleCut": false,
+      "source": "probed-v1.0.12"
+    },
+    {
+      "host": "mee.gov.cn",
+      "pathRe": "",
+      "type": "html",
+      "selectors": [
+        ".gz_content",
+        ".gz_content_txt"
+      ],
+      "excludes": [],
+      "tailCut": null,
+      "finalArticleCut": false,
+      "source": "probed-v1.0.12"
+    },
+    {
+      "host": "gjbmj.gov.cn",
+      "pathRe": "",
+      "type": "html",
+      "selectors": [
+        ".wenben",
+        ".rule_detail"
+      ],
+      "excludes": [],
+      "tailCut": null,
+      "finalArticleCut": false,
+      "source": "probed-v1.0.12"
+    },
+    {
+      "host": "spb.gov.cn",
+      "pathRe": "",
+      "type": "html",
+      "selectors": [
+        ".detail-news"
+      ],
+      "excludes": [],
+      "tailCut": "^(?:相关解读|附件)[：:]",
+      "finalArticleCut": false,
+      "source": "probed-v1.0.12"
+    },
+    {
+      "host": "nfra.gov.cn",
+      "pathRe": "/cn/static/data/",
+      "type": "json",
+      "selectors": [],
+      "excludes": [],
+      "tailCut": "^(?:附[：:]|附件[：:]|\\d+\\.\\s*国家金融监督管理总局|国家金融监督管理总局.*(?:发布《|答记者问))",
+      "finalArticleCut": false,
+      "source": "probed-v1.0.12"
+    },
+    {
+      "host": "szrd.fjrd.gov.cn",
+      "pathRe": "\\.pdf($|\\?)",
+      "type": "pdf",
+      "selectors": [],
+      "excludes": [],
+      "tailCut": null,
+      "finalArticleCut": false,
+      "note": "福建人大法规以 PDF 附件发布，extract_pdf 取文字层",
+      "source": "probed-v1.0.12"
+    },
+    {
+      "host": "www.nfra.gov.cn",
+      "pathRe": "/cn/static/data/DocInfo/SelectByDocId/",
+      "type": "json",
+      "selectors": [],
+      "excludes": [],
+      "tailCut": null,
+      "finalArticleCut": false,
+      "note": "金融监管总局静态全文接口，extract_nfra 解析 docClob",
+      "source": "probed-v1.0.12"
+    }
+  ]
+}

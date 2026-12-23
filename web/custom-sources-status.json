@@ -21,7 +21,9 @@
     "name": "山西人大",
     "links": 1,
     "ok": 0,
-    "errors": []
+    "errors": [
+      "https://www.sxpc.gov.cn/zyfb/jyjd/index.html: The read operation timed out"
+    ]
   },
   {
     "name": "内蒙古人大",
@@ -41,7 +43,10 @@
     "name": "吉林人大",
     "links": 16,
     "ok": 0,
-    "errors": []
+    "errors": [
+      "吉林省人民代表大会常务委员会关于批准《四: HTTP Error 502: Bad Gateway",
+      "吉林省人民代表大会常务委员会关于批准《辽: HTTP Error 502: Bad Gateway"
+    ]
   },
   {
     "name": "黑龙江人大",
@@ -146,18 +151,15 @@
     "links": 23,
     "ok": 5,
     "errors": [
-      "贵州省人民代表大会常务委员会关于批准《威: The read operation timed out",
-      "划定开办红线 打通办证堵点 湖南对民宿立: The read operation timed out"
+      "贵州省人民代表大会常务委员会关于批准《务: The read operation timed out"
     ]
   },
   {
     "name": "云南人大",
-    "links": 11,
+    "links": 10,
     "ok": 0,
     "errors": [
-      "云南省人民代表大会常务委员会关于废止和修: The read operation timed out",
-      "省人大常委会决议: The read operation timed out",
-      "省人大常委会关于云南省新一届县级人民代表: The read operation timed out"
+      "https://www.ynrd.gov.cn/: The read operation timed out"
     ]
   },
   {
@@ -183,7 +185,7 @@
     "links": 12,
     "ok": 0,
     "errors": [
-      "青海省人民代表大会常务委员会关于青海省县: The read operation timed out"
+      "青海省人民代表大会常务委员会关于修改《青: The read operation timed out"
     ]
   },
   {
@@ -194,9 +196,11 @@
   },
   {
     "name": "新疆人大",
-    "links": 11,
+    "links": 0,
     "ok": 0,
-    "errors": []
+    "errors": [
+      "https://www.xjpcsc.gov.cn/: HTTP Error 420: Bad Request"
+    ]
   },
   {
     "name": "国防部",
@@ -263,7 +267,7 @@
     "links": 7,
     "ok": 0,
     "errors": [
-      "审计机关审计听证规定: HTTP Error 502: Bad Gateway"
+      "审计机关封存资料资产规定: HTTP Error 502: Bad Gateway"
     ]
   },
   {

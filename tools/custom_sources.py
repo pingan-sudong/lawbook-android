@@ -1,8 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""服务端抓取全国省级人大官网地方性法规（解决源站无 CORS 时网页版无法直连的问题）。
+"""服务端抓取全国省级人大及部委官网法规（解决源站无 CORS 时网页版无法直连的问题）。
 
 输出 web/custom-delta.json 与 web/custom-sources-status.json。
+
+【硬性流程】新增任何自定义数据源前，必须先执行：
+  python3 tools/probe_site.py --source "<源名称>" 或 --list <列表页URL> / --url <详情页URL>
+获取该站真实页面结构，按站点结构写选择器/正则规则并登记到 site-rules.json，
+再用 probe_site.py --verify <详情页URL> 校验通过后，才允许加入 custom-sources.json。
+本程序对未登记站点结构规则的 URL 一律拒绝提取（不回退通用模板），避免新闻稿/侧栏混入法条。
 """
 import io, sys, os, re, html, json, datetime, hashlib, concurrent.futures, urllib.request
 from urllib.parse import urljoin, urlparse
@@ -10,6 +16,7 @@ from bs4 import BeautifulSoup
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONF = os.path.join(ROOT, 'custom-sources.json')
+SITE_RULES_PATH = os.path.join(ROOT, 'site-rules.json')
 OUT = os.path.join(ROOT, 'web', 'custom-delta.json')
 STATUS_OUT = os.path.join(ROOT, 'web', 'custom-sources-status.json')
 MENTIONS_PATH = os.path.join(ROOT, 'web', 'news-mentions.json')
@@ -36,6 +43,107 @@ BODY_CANDS = [
     '.zoom', '#Zoom', '.article-content', '.news_content', '.detail_content',
     '.con_txt', '.text', 'article', 'main'
 ]
+
+# ===== 按数据源网站结构分别提取正文 =====
+# 各官网 HTML 结构差异极大，不能用一套通用选择器 + 打分兜底：
+# 例如湖北人大外层 .content 含「当前位置」和侧栏新闻，真正正文在 #endtext；
+# 上海人大正文在 .article-nr，住建部在 .gz-page-content，等等。
+# 每项：(域名后缀, 路径正则或'', 正文容器选择器按优先级, 容器内需排除的选择器, 尾部截断正则, 截到末条施行条款)
+SITE_BODY_RULES = [
+    ('hppc.gov.cn',    '', ['#endtext', '.con_details'],                ['.sidebar', '.sideBox', '.footWrap', '.share'], None, False),
+    ('shrd.gov.cn',    '', ['.article-nr'],                             [], None, False),
+    ('hbrd.gov.cn',    '', ['.m_ct_txt'],                               [], None, False),
+    ('jsrd.gov.cn',    '', ['#mainText.articalCont', '.TRS_Editor', '.zwzt'], [], None, False),
+    ('gdpc.gov.cn',    '', ['.article_con'],                            [], None, False),
+    ('xizangrd.gov.cn','', ['.context'],                                [], None, False),
+    ('henanrd.gov.cn', '', ['.list_fl_detail .content', '.content'],    ['.list_fr_top'], None, False),
+    ('gzrd.gov.cn',    '', ['.view', '.trs_editor_view'],               [], None, False),
+    ('bjrd.gov.cn',    '', ['#zhengwen', '.zhengwen'],                  [], None, False),
+    ('hljrd.gov.cn',   '', ['.renda_con'],                              [], None, False),
+    ('hainanpc.gov.cn','', ['.news-detail-desc'],                       [], None, True),
+    ('hnrd.gov.cn',    '', ['section.detail_article_content', '.detail_article_content'], ['.aside_wrap'], None, False),
+    ('mohurd.gov.cn',  '', ['.gz-page-content', '.editor-content'],     ['.gz-page-header'], None, False),
+    ('mee.gov.cn',     '', ['.gz_content', '.gz_content_txt'],          [], None, False),
+    ('gjbmj.gov.cn',   '', ['.wenben', '.rule_detail'],                 [], None, False),
+    ('spb.gov.cn',     '', ['.detail-news'],                            [], re.compile(r'^(?:相关解读|附件)[：:]'), False),
+]
+# 金融监管总局全文走静态 JSON，但末尾常附「附：发布消息 / 答记者问」，按站点截断
+SITE_JSON_TAIL_CUT = {
+    'nfra.gov.cn': re.compile(r'^(?:附[：:]|附件[：:]|\d+\.\s*国家金融监督管理总局|国家金融监督管理总局.*(?:发布《|答记者问))'),
+}
+
+
+# 已登记的站点规则（site-rules.json 优先，内置规则兜底）。
+# 每条规则都来自 probe_site.py 对该站真实页面结构的探测结果，禁止跨站套用统一模板。
+UNREGISTERED_HOSTS = set()
+SITE_POLICIES = []
+
+
+def _load_site_policies():
+    """合并 site-rules.json 与内置规则；site-rules.json 中登记的规则优先。"""
+    pols, keys = [], set()
+    if os.path.exists(SITE_RULES_PATH):
+        try:
+            data = json.loads(io.open(SITE_RULES_PATH, encoding='utf-8').read())
+            for r in data.get('rules', []):
+                host = (r.get('host') or '').lower().strip()
+                if not host:
+                    continue
+                tc = r.get('tailCut')
+                pol = {
+                    'host': host,
+                    'pathRe': r.get('pathRe') or '',
+                    'type': r.get('type') or 'html',
+                    'selectors': r.get('selectors') or [],
+                    'excludes': r.get('excludes') or [],
+                    'tailCut': re.compile(tc) if tc else None,
+                    'finalArticleCut': bool(r.get('finalArticleCut')),
+                    'listLinkRe': r.get('listLinkRe') or '',
+                }
+                k = (host, pol['pathRe'], pol['type'])
+                if k not in keys:
+                    keys.add(k)
+                    pols.append(pol)
+        except Exception as e:
+            print('警告：site-rules.json 读取失败：%s' % e)
+    for suffix, path_re, sels, excludes, tail_cut, final_cut in SITE_BODY_RULES:
+        k = (suffix, path_re, 'html')
+        if k not in keys:
+            keys.add(k)
+            pols.append({'host': suffix, 'pathRe': path_re, 'type': 'html',
+                         'selectors': sels, 'excludes': excludes,
+                         'tailCut': tail_cut, 'finalArticleCut': final_cut,
+                         'listLinkRe': ''})
+    for suffix, tail_cut in SITE_JSON_TAIL_CUT.items():
+        k = (suffix, '/cn/static/data/', 'json')
+        if k not in keys:
+            keys.add(k)
+            pols.append({'host': suffix, 'pathRe': '/cn/static/data/', 'type': 'json',
+                         'selectors': [], 'excludes': [], 'tailCut': tail_cut,
+                         'finalArticleCut': False, 'listLinkRe': ''})
+    SITE_POLICIES[:] = pols
+
+
+_load_site_policies()
+
+
+def site_extract_policy(url):
+    """按 URL 返回该站已登记的提取规则 dict；未登记返回 None。"""
+    p = urlparse(url)
+    host = (p.hostname or '').lower()
+    for pol in SITE_POLICIES:
+        if host == pol['host'] or host.endswith('.' + pol['host']):
+            if not pol['pathRe'] or re.search(pol['pathRe'], p.path, re.I):
+                return pol
+    return None
+
+
+def site_body_rule(url):
+    """按 URL 匹配站点正文规则，返回 (selectors, excludes, tail_cut, final_article_cut) 或 None。"""
+    pol = site_extract_policy(url)
+    if not pol:
+        return None
+    return pol['selectors'], pol['excludes'], pol['tailCut'], pol['finalArticleCut']
 
 
 def get(url, timeout=14):
@@ -664,44 +772,66 @@ def is_cut_marker(t):
     if len(s) <= 60 and re.search(r'(答记者问|发布《[^》]+》|政策解读|负责人就《)', s): return True
     return False
 
-def trim_body_blocks(blocks):
+FINAL_ART = re.compile(r'本(?:条例|办法|规定|法)\s*自.{0,30}施行')
+
+
+def trim_body_blocks(blocks, tail_cut=None, final_article_cut=False):
+    """轻量文字筛选：删导航/署名/URL/目录行，并按站点规则截断尾部解读，不裁剪正文段落。"""
     if not blocks or len(blocks) < 3:
         return blocks
     orig = [b.get('x', '') if isinstance(b, dict) else str(b) for b in blocks]
     drop = {i for i, t in enumerate(orig) if is_drop_line(t)}
-    first_art_i = next((i for i, t in enumerate(orig) if ART_RE.match(t)), -1)
+    first_art_i = next((i for i, t in enumerate(orig) if ART_RE.match(t.strip())), -1)
     if first_art_i < 0:
         return blocks
-    # 正文前部误抓的“整篇拼接摘要”段
-    if sum(1 for i, t in enumerate(orig) if i >= first_art_i and ART_RE.match(t)) >= 3:
+    # 删除正文前部误抓的「整篇拼接摘要」段（目录+条文拼成一大段）
+    if sum(1 for i, t in enumerate(orig) if i >= first_art_i and ART_RE.match(t.strip())) >= 3:
         for i in range(first_art_i):
             if len(orig[i]) > 300 and len(DUP_SUMMARY.findall(orig[i])) >= 3:
                 drop.add(i)
-    # 找第一个明确的网页栏目/解读/新闻标题标记（原索引）
-    cut_i = len(orig)
-    for i in range(first_art_i + 1, len(orig)):
-        if i not in drop and is_cut_marker(orig[i]):
-            cut_i = i
-            break
-    # 若切口是“——《X》解读”，往前回溯连续的解读标题短行
-    if cut_i < len(orig) and re.match(r'^——.*解读\s*$', orig[cut_i].strip()):
-        while cut_i > first_art_i + 1:
-            prev = orig[cut_i - 1].strip()
-            if not ART_RE.match(prev) and not CHAP_RE.match(prev) and not ITEM_RE.match(prev) and len(prev) <= 45:
-                cut_i -= 1
-            else:
+    # 删除第一条之前的「目 录 + 第X章 …」目录行，保留法规标题、通过日期、公布令
+    toc_start = next((i for i in range(first_art_i)
+                      if re.match(r'^目\s*录\s*$', orig[i].strip())), -1)
+    if toc_start >= 0:
+        for i in range(toc_start, first_art_i):
+            s = orig[i].strip()
+            if re.match(r'^目\s*录\s*$', s) or (len(s) <= 24 and CHAP_RE.match(s)):
+                drop.add(i)
+    cut = len(orig)
+    # 站点规则：截到末条施行条款（海南人大等把解读整篇附在正文后）
+    if final_article_cut:
+        last = [i for i in range(first_art_i, len(orig)) if FINAL_ART.search(orig[i])]
+        if last:
+            cut = min(cut, last[-1] + 1)
+    # 站点规则：命中尾部「附：/相关解读/答记者问」标记则截断
+    if tail_cut:
+        for i in range(first_art_i + 1, len(orig)):
+            if tail_cut.match(orig[i].strip()):
+                cut = min(cut, i)
                 break
-    out = [(i, orig[i]) for i in range(len(orig)) if i not in drop and i < cut_i]
-    if sum(1 for _, t in out if ART_RE.match(t)) < 3 or sum(len(t) for _, t in out) < 200:
+    out = [(i, orig[i]) for i in range(len(orig)) if i not in drop and i < cut]
+    if sum(1 for _, t in out if ART_RE.match(t.strip())) < 3 or sum(len(t) for _, t in out) < 200:
         return blocks
     return [dict(blocks[i], x=t) if isinstance(blocks[i], dict) else {'t': 'p', 'x': t} for i, t in out]
 
 
 
 def extract_body(html, url, link_title=''):
+    """只按该站已登记的正文容器提取，绝不套用通用模板。
+
+    未登记 site-rules.json 规则的站点直接拒绝提取并记入 UNREGISTERED_HOSTS，
+    强制「先探测站点结构 → 写匹配规则 → 再提取」流程。
+    """
     soup = BeautifulSoup(html, 'html.parser')
+    rule = site_body_rule(url)
+    if not rule or not rule[0]:
+        host = (urlparse(url).hostname or '').lower()
+        if host:
+            UNREGISTERED_HOSTS.add(host)
+        return None   # 未登记规则或该站走专用 JSON/PDF 接口
+    sels, excludes, tail_cut, final_cut = rule
     body = None
-    for sel in BODY_CANDS:
+    for sel in sels:
         try:
             el = soup.select_one(sel)
             if el and len(re.sub(r'\s+', '', el.get_text())) > 220:
@@ -710,18 +840,15 @@ def extract_body(html, url, link_title=''):
         except Exception:
             pass
     if not body:
-        # 兜底：找包含最多 <p> 且正文长度足够的 div
-        best, score = None, 0
-        for el in soup.find_all(['div', 'section']):
-            ps = el.find_all('p')
-            n = len(re.sub(r'\s+', '', el.get_text()))
-            if len(ps) >= 2 and n > 220:
-                sc = len(ps) * 40 + min(n, 6000)
-                if sc > score:
-                    score, best = sc, el
-        body = best
-    if not body:
         return None
+    # 剔除容器内嵌的分享条、侧栏、相关新闻等噪声元素
+    for sel in list(excludes) + ['.share', '.share-box', '.bdsharebuttonbox', '.related', '.rel-news',
+                                 '.news-list', '.itemList_side', 'script', 'style']:
+        try:
+            for bad in body.select(sel):
+                bad.decompose()
+        except Exception:
+            pass
     title = clean_title('', soup)
     blocks = []
     for el in body.find_all(['h1', 'h2', 'h3', 'h4', 'p', 'li']):
@@ -737,7 +864,7 @@ def extract_body(html, url, link_title=''):
     chars = sum(len(b['x']) for b in blocks)
     if chars < 90 or len(blocks) < 1:
         return None
-    blocks = trim_body_blocks(blocks)
+    blocks = trim_body_blocks(blocks, tail_cut, final_cut)
     if not is_law_title(title) and is_law_title(link_title):
         title = link_title
     return {'title': title, 'date': find_date(html, soup, url), 'blocks': blocks}
@@ -754,7 +881,7 @@ def extract_pdf(url, link_title=''):
         for page in doc:
             for line in page.get_text('text').splitlines():
                 t = re.sub(r'\s+', ' ', line).strip()
-                if len(t) >= 2:
+                if len(t) >= 2 and not re.match(r'^[—–\-]\s*\d+\s*[—–\-]$', t):
                     is_h = bool(re.match(r'^第[一二三四五六七八九十百零]+条', t) or re.match(r'^第[一二三四五六七八九十百]+[章节]', t))
                     blocks.append({'t': 'h' if is_h else 'p', 'x': t})
         doc.close()
@@ -861,6 +988,11 @@ def fetch_one(src):
             links.extend(discover(get(u), u))
         except Exception as e:
             errs.append(f'{u}: {str(e)[:50]}')
+    # 列表页链接正则（若该站已登记）：只保留符合该站栏目结构的详情页
+    lp = site_extract_policy(urls[0]) if urls else None
+    list_re = re.compile(lp['listLinkRe'], re.I) if lp and lp.get('listLinkRe') else None
+    if list_re:
+        links = [l for l in links if list_re.search(l['url'])]
     # 按 URL 与规范化标题双重去重（同站不同栏目重复挂同一法规时只抓一次）
     dedup, found, tseen = [], set(), set()
     for l in links:
@@ -881,15 +1013,28 @@ def fetch_one(src):
             elif 'viewer.html' in l['url'] and 'file=' in l['url']:
                 from urllib.parse import unquote, parse_qs
                 pdfu = urljoin(l['url'], unquote(parse_qs(urlparse(l['url']).query).get('file', [''])[0]))
-            if NFRA_DOC in l['url']:
+            pol = site_extract_policy(l['url'])
+            if NFRA_DOC in l['url'] or (pol and pol['type'] == 'json' and '.json' in l['url'].lower()):
+                if not pol or pol['type'] != 'json':
+                    UNREGISTERED_HOSTS.add((urlparse(l['url']).hostname or '').lower())
+                    errs.append(f'未登记 JSON 站点规则: {l["url"][:60]}')
+                    continue
                 d = extract_nfra(l['url'], l['title'])
             elif pdfu:
+                pdf_pol = site_extract_policy(pdfu)
+                if not pdf_pol or pdf_pol['type'] != 'pdf':
+                    UNREGISTERED_HOSTS.add((urlparse(pdfu).hostname or '').lower())
+                    errs.append(f'未登记 PDF 站点规则: {pdfu[:60]}')
+                    continue
                 d = extract_pdf(pdfu, l['title'])
             else:
                 d = extract_body(get(l['url']), l['url'], l['title'])
             if not d:
                 continue
-            d['blocks'] = trim_body_blocks(d.get('blocks') or [])
+            _rule = site_body_rule(l['url'])
+            d['blocks'] = trim_body_blocks(d.get('blocks') or [],
+                                           _rule[2] if _rule else None,
+                                           _rule[3] if _rule else False)
             title = clean_law_title(d['title']) or clean_law_title(l['title'])
             if not title:
                 continue
@@ -1005,11 +1150,30 @@ def purge_only():
         print('  -', r['title'][:60], '|', r['reason'][:50])
 
 
+def check_rules(sources):
+    """离线核查：列出 custom-sources.json 中尚未登记站点结构规则的源。"""
+    missing, ok = [], []
+    for s in sources:
+        urls = s.get('urls') or ([s['url']] if s.get('url') else [])
+        host = (urlparse(urls[0]).hostname or '').lower() if urls else ''
+        pol = next((p for p in SITE_POLICIES if host == p['host'] or host.endswith('.' + p['host'])), None)
+        if pol:
+            ok.append((s['name'], pol['host'], pol['type']))
+        else:
+            missing.append((s['name'], host))
+    print('规则登记核查：已登记 %d 源，未登记 %d 源' % (len(ok), len(missing)))
+    for name, host in missing:
+        print('  未登记：%s (%s) -> 请先运行 python3 tools/probe_site.py --source "%s"' % (name, host, name))
+    return missing
+
+
 def main():
     if '--purge-only' in sys.argv:
         return purge_only()
     conf = json.loads(io.open(CONF, encoding='utf-8').read())
     sources = conf.get('sources', [])
+    if '--check-rules' in sys.argv:
+        return check_rules(sources)
     all_items, status, all_mentions = [], [], []
     with concurrent.futures.ThreadPoolExecutor(max_workers=16) as ex:
         for name, items, nlinks, errs, mentions in ex.map(fetch_one, sources):
@@ -1130,7 +1294,11 @@ def main():
                                  'reason': '未能确认发布文号，待元典核验', 'kind': 'verify'})
     write_quality_report(dropped_prev + dropped_final, uniq,
                          extra={'sources': len(sources), 'sourcesOk': ok_sites})
-    print(f'完成：{ok_sites}/{len(sources)} 站成功，共 {len(uniq)} 部地方性法规，{os.path.getsize(OUT)} bytes')
+    if UNREGISTERED_HOSTS:
+        print('以下站点未登记站点结构规则，已拒绝提取（请先探测并登记 site-rules.json）：')
+        for h in sorted(UNREGISTERED_HOSTS):
+            print('  - %s -> python3 tools/probe_site.py --url <该站详情页URL>' % h)
+    print(f'完成：{ok_sites}/{len(sources)} 站成功，共 {len(uniq)} 部法规，{os.path.getsize(OUT)} bytes')
 
 
 if __name__ == '__main__':

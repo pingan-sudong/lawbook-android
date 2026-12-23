@@ -1,0 +1,100 @@
+{
+  "host": "szrd.fjrd.gov.cn",
+  "generated": "2026-12-23 14:54",
+  "listUrls": [
+    "https://szrd.fjrd.gov.cn/"
+  ],
+  "detailUrls": [
+    "https://szrd.fjrd.gov.cn/zyfb/fg/202609/P020260930386515164663.pdf"
+  ],
+  "listStructure": [
+    {
+      "totalLinks": 151,
+      "lawLikeLinks": 20,
+      "topPathPrefixes": [
+        {
+          "prefix": "/",
+          "count": 23
+        },
+        {
+          "prefix": "/xwzx/rdyw/",
+          "count": 23
+        },
+        {
+          "prefix": "/xwzx/szxw/",
+          "count": 8
+        },
+        {
+          "prefix": "/xwzx/twzb/",
+          "count": 7
+        },
+        {
+          "prefix": "/xwzx/jgdj/",
+          "count": 7
+        }
+      ],
+      "suggestedListLinkRe": "\\.htm($|\\?)",
+      "samples": [
+        {
+          "rawTitle": "中央军委主席习近平签署命令 发布《军队卫生条例》",
+          "title": "军队卫生条例",
+          "url": "https://szrd.fjrd.gov.cn/xwzx/szxw/202612/t20261221_7269962.htm"
+        },
+        {
+          "rawTitle": "中央军委主席习近平签署命令 发布《中外联合军事训练条例》",
+          "title": "中外联合军事训练条例",
+          "url": "https://szrd.fjrd.gov.cn/xwzx/szxw/202612/t20261221_7269961.htm"
+        },
+        {
+          "rawTitle": "中共中央印发《中国共产党地方委员会工作条例》",
+          "title": "中国共产党地方委员会工作条例",
+          "url": "https://szrd.fjrd.gov.cn/xwzx/jgdj/202611/t20261116_7249943.htm"
+        },
+        {
+          "rawTitle": "中共中央关于持之以恒推进全面从严治党若干重大问题的决定",
+          "title": "中共中央关于持之以恒推进全面从严治党若干重大问题的决定",
+          "url": "https://szrd.fjrd.gov.cn/xwzx/jgdj/202611/t20261102_7243363.htm"
+        },
+        {
+          "rawTitle": "福建省人民代表大会常务委员会关于协同推进闽宁协作高质量发展的决定",
+          "title": "福建省人民代表大会常务委员会关于协同推进闽宁协作高质量发展的决定",
+          "url": "https://szrd.fjrd.gov.cn/zyfb/fg/202611/P020261130561479928127.pdf"
+        }
+      ],
+      "listUrl": "https://szrd.fjrd.gov.cn/"
+    }
+  ],
+  "details": [
+    {
+      "host": "szrd.fjrd.gov.cn",
+      "path": "/zyfb/fg/202609/P020260930386515164663.pdf",
+      "url": "https://szrd.fjrd.gov.cn/zyfb/fg/202609/P020260930386515164663.pdf",
+      "pageType": "pdf",
+      "containers": [],
+      "rule": {
+        "host": "szrd.fjrd.gov.cn",
+        "pathRe": "\\.pdf($|\\?)",
+        "type": "pdf",
+        "selectors": [],
+        "excludes": [],
+        "tailCut": null,
+        "finalArticleCut": false,
+        "listLinkRe": "\\.(pdf|htm|html)($|\\?)"
+      },
+      "verify": {
+        "ok": true,
+        "note": "PDF 附件型站点，由 extract_pdf 直接取文字层；请确认 PDF 为文字版而非扫描图片"
+      }
+    }
+  ],
+  "recommendedRule": {
+    "host": "szrd.fjrd.gov.cn",
+    "pathRe": "\\.pdf($|\\?)",
+    "type": "pdf",
+    "selectors": [],
+    "excludes": [],
+    "tailCut": null,
+    "finalArticleCut": false,
+    "listLinkRe": "\\.(pdf|htm|html)($|\\?)"
+  }
+}

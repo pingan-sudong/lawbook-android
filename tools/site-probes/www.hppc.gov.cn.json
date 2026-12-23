@@ -1,0 +1,245 @@
+{
+  "host": "www.hppc.gov.cn",
+  "generated": "2026-12-23 14:54",
+  "listUrls": [
+    "https://www.hppc.gov.cn/rdgz/zyfb/tzgg/",
+    "https://www.hppc.gov.cn/"
+  ],
+  "detailUrls": [
+    "https://www.hppc.gov.cn/rdgz/zyfb/tzgg/2127577261124558849.html"
+  ],
+  "listStructure": [
+    {
+      "totalLinks": 64,
+      "lawLikeLinks": 5,
+      "topPathPrefixes": [
+        {
+          "prefix": "/rdgz/zyfb/",
+          "count": 26
+        },
+        {
+          "prefix": "/rdxw/rdyw/",
+          "count": 7
+        },
+        {
+          "prefix": "/rdxw/tpxw/",
+          "count": 3
+        },
+        {
+          "prefix": "/",
+          "count": 2
+        },
+        {
+          "prefix": "/rdgk/rdgk/",
+          "count": 1
+        }
+      ],
+      "suggestedListLinkRe": "\\.html($|\\?)",
+      "samples": [
+        {
+          "rawTitle": "湖北省反间谍工作条例 2026-12-04",
+          "title": "湖北省反间谍工作条例",
+          "url": "https://www.hppc.gov.cn/rdgz/zyfb/tzgg/2128658639677235202.html"
+        },
+        {
+          "rawTitle": "湖北省废弃物循环利用条例 2026-12-03",
+          "title": "湖北省废弃物循环利用条例",
+          "url": "https://www.hppc.gov.cn/rdgz/zyfb/tzgg/2128297276912115714.html"
+        },
+        {
+          "rawTitle": "湖北省粮食安全保障条例 2026-12-02",
+          "title": "湖北省粮食安全保障条例",
+          "url": "https://www.hppc.gov.cn/rdgz/zyfb/tzgg/2127934519335395329.html"
+        },
+        {
+          "rawTitle": "湖北省各级人民代表大会常务委员会监督条例 2026-12-01",
+          "title": "湖北省各级人民代表大会常务委员会监督条例",
+          "url": "https://www.hppc.gov.cn/rdgz/zyfb/tzgg/2127577261124558849.html"
+        },
+        {
+          "rawTitle": "湖北省碳市场建设促进条例 2026-11-30",
+          "title": "湖北省碳市场建设促进条例",
+          "url": "https://www.hppc.gov.cn/rdgz/zyfb/tzgg/2127203181833691138.html"
+        }
+      ],
+      "listUrl": "https://www.hppc.gov.cn/rdgz/zyfb/tzgg/"
+    },
+    {
+      "totalLinks": 196,
+      "lawLikeLinks": 7,
+      "topPathPrefixes": [
+        {
+          "prefix": "/rdgz/jdgz/",
+          "count": 13
+        },
+        {
+          "prefix": "/rdgz/dblz/",
+          "count": 13
+        },
+        {
+          "prefix": "/rdgz/zyfb/",
+          "count": 12
+        },
+        {
+          "prefix": "/rdxw/tpxw/",
+          "count": 11
+        },
+        {
+          "prefix": "/rdgz/dflf/",
+          "count": 11
+        }
+      ],
+      "suggestedListLinkRe": "",
+      "samples": [
+        {
+          "rawTitle": "决定决议",
+          "title": "决定决议",
+          "url": "https://www.hppc.gov.cn/rdgz/zyfb/jdjy/"
+        },
+        {
+          "rawTitle": "湖北省反间谍工作条例 [2026-12-04]",
+          "title": "湖北省反间谍工作条例 [2026 12 04]",
+          "url": "https://www.hppc.gov.cn/rdgz/zyfb/tzgg/2128658639677235202.html"
+        },
+        {
+          "rawTitle": "湖北省废弃物循环利用条例 [2026-12-03]",
+          "title": "湖北省废弃物循环利用条例 [2026 12 03]",
+          "url": "https://www.hppc.gov.cn/rdgz/zyfb/tzgg/2128297276912115714.html"
+        },
+        {
+          "rawTitle": "湖北省粮食安全保障条例 [2026-12-02]",
+          "title": "湖北省粮食安全保障条例 [2026 12 02]",
+          "url": "https://www.hppc.gov.cn/rdgz/zyfb/tzgg/2127934519335395329.html"
+        },
+        {
+          "rawTitle": "任免决定",
+          "title": "任免决定",
+          "url": "https://www.hppc.gov.cn/rdgz/xjrm/rmjd/"
+        }
+      ],
+      "listUrl": "https://www.hppc.gov.cn/"
+    }
+  ],
+  "details": [
+    {
+      "host": "www.hppc.gov.cn",
+      "path": "/rdgz/zyfb/tzgg/2127577261124558849.html",
+      "url": "https://www.hppc.gov.cn/rdgz/zyfb/tzgg/2127577261124558849.html",
+      "pageType": "html",
+      "containers": [
+        {
+          "selector": "div.content",
+          "tag": "div",
+          "id": "",
+          "classes": "content",
+          "textLen": 11104,
+          "articles": 72,
+          "chapters": 22,
+          "noiseHits": 6,
+          "score": 6218.8,
+          "paragraphs": 228,
+          "firstLines": [
+            "当前位置： 通知公告 >> 文章详情",
+            "湖北省各级人民代表大会常务委员会监督条例",
+            "（2026年11月26日湖北省第十四届人民代表大会常务委员会第二十七次会议通过） 目 录 第一章 总 则 第二章 监督工作计划 第三章 听取和审议专项工作报告 第四章 财政经济工作监督 第五章 法律法规实施情况的检查 第六章 规范性文件的备案审查 第七章 询问、专题询问和质询 第八章 特定问题调查 第九章 撤职案的审议"
+          ],
+          "lastLines": [
+            "聚力支点建设·代表行动",
+            "学习宣传贯彻习近平总书记关于坚持",
+            "学习贯彻中央人大工作会议精神"
+          ]
+        },
+        {
+          "selector": "div#printContent",
+          "tag": "div",
+          "id": "printContent",
+          "classes": "",
+          "textLen": 10913,
+          "articles": 72,
+          "chapters": 22,
+          "noiseHits": 7,
+          "score": 5996.4,
+          "paragraphs": 213,
+          "firstLines": [
+            "湖北省各级人民代表大会常务委员会监督条例",
+            "（2026年11月26日湖北省第十四届人民代表大会常务委员会第二十七次会议通过） 目 录 第一章 总 则 第二章 监督工作计划 第三章 听取和审议专项工作报告 第四章 财政经济工作监督 第五章 法律法规实施情况的检查 第六章 规范性文件的备案审查 第七章 询问、专题询问和质询 第八章 特定问题调查 第九章 撤职案的审议",
+            "（2026年11月26日湖北省第十四届人民代表大会常务委员会第二十七次会议通过）"
+          ],
+          "lastLines": [
+            "第七十一条 常务委员会对本行政区域内不属于本级人民政府直接管理的国家机关以及具有管理公共事务职能的组织，遵守和执行法律、法规或者相关法律、法规制度情况的监督，参照本条例的有关规定执行。",
+            "第七十二条 本条例自2027年3月1日起施行。《湖北省实施〈中华人民共和国各级人民代表大会常务委员会监督法〉办法》同时废止。",
+            "打印本页 返回顶部"
+          ]
+        },
+        {
+          "selector": "div#endtext",
+          "tag": "div",
+          "id": "endtext",
+          "classes": "",
+          "textLen": 10856,
+          "articles": 72,
+          "chapters": 22,
+          "noiseHits": 7,
+          "score": 5995.7,
+          "paragraphs": 212,
+          "firstLines": [
+            "（2026年11月26日湖北省第十四届人民代表大会常务委员会第二十七次会议通过） 目 录 第一章 总 则 第二章 监督工作计划 第三章 听取和审议专项工作报告 第四章 财政经济工作监督 第五章 法律法规实施情况的检查 第六章 规范性文件的备案审查 第七章 询问、专题询问和质询 第八章 特定问题调查 第九章 撤职案的审议",
+            "（2026年11月26日湖北省第十四届人民代表大会常务委员会第二十七次会议通过）",
+            "目 录"
+          ],
+          "lastLines": [
+            "第七十一条 常务委员会对本行政区域内不属于本级人民政府直接管理的国家机关以及具有管理公共事务职能的组织，遵守和执行法律、法规或者相关法律、法规制度情况的监督，参照本条例的有关规定执行。",
+            "第七十二条 本条例自2027年3月1日起施行。《湖北省实施〈中华人民共和国各级人民代表大会常务委员会监督法〉办法》同时废止。",
+            "打印本页 返回顶部"
+          ]
+        }
+      ],
+      "rule": {
+        "host": "www.hppc.gov.cn",
+        "pathRe": "",
+        "type": "html",
+        "selectors": [
+          "div.content",
+          "div#printContent",
+          "div#endtext"
+        ],
+        "excludes": [
+          "div.hbgov-qrcode-content"
+        ],
+        "tailCut": null,
+        "finalArticleCut": true,
+        "listLinkRe": "\\.html($|\\?)"
+      },
+      "verify": {
+        "ok": true,
+        "articles": 72,
+        "chars": 10818,
+        "blocks": 198,
+        "firstLine": "湖北省各级人民代表大会常务委员会监督条例",
+        "lastLine": "第七十二条 本条例自2027年3月1日起施行。《湖北省实施〈中华人民共和国各级人民代表大会常务委员会监督法〉办法》同时废止。",
+        "tailCut": null,
+        "finalArticleCut": true,
+        "qualityGate": true,
+        "qualityReason": ""
+      },
+      "title": "湖北省各级人民代表大会常务委员会监督条例",
+      "date": "2026-12-01"
+    }
+  ],
+  "recommendedRule": {
+    "host": "www.hppc.gov.cn",
+    "pathRe": "",
+    "type": "html",
+    "selectors": [
+      "div.content",
+      "div#printContent",
+      "div#endtext"
+    ],
+    "excludes": [
+      "div.hbgov-qrcode-content"
+    ],
+    "tailCut": null,
+    "finalArticleCut": true,
+    "listLinkRe": "\\.html($|\\?)"
+  }
+}

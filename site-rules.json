@@ -252,6 +252,45 @@
       "finalArticleCut": false,
       "note": "金融监管总局静态全文接口，extract_nfra 解析 docClob",
       "source": "probed-v1.0.12"
+    },
+    {
+      "host": "www.gov.cn",
+      "pathRe": "/zhengce/content/",
+      "type": "html",
+      "selectors": [
+        "div#UCAP-CONTENT",
+        "div.container.sj_container"
+      ],
+      "excludes": [],
+      "tailCut": null,
+      "finalArticleCut": false,
+      "source": "probed-v1.0.17-fulltext-fix"
+    },
+    {
+      "host": "bdc.zhuhai.gov.cn",
+      "pathRe": "/zwgk/zcfgjd/content/",
+      "type": "html",
+      "selectors": [
+        "div.article_con"
+      ],
+      "excludes": [
+        "div.shareIcon"
+      ],
+      "tailCut": null,
+      "finalArticleCut": true,
+      "source": "probed-v1.0.17-fulltext-fix"
+    },
+    {
+      "host": "www.zhrd.gov.cn",
+      "pathRe": "/zhrdfb/",
+      "type": "html",
+      "selectors": [
+        "div.TRS_Editor"
+      ],
+      "excludes": [],
+      "tailCut": null,
+      "finalArticleCut": false,
+      "source": "probed-v1.0.17-fulltext-fix"
     }
   ]
 }

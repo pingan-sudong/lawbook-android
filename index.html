@@ -444,7 +444,7 @@ body{position:relative;font-size:1rem;width:min(100%,920px);max-width:920px;marg
         <div class="set-card">
           <h3>数据来源</h3>
           <p>中国法律快查手册 · 国家法律法规数据库</p>
-          <p>共收录 <span id="statTotal2">—</span> 部法规</p><p>基础库快照 <span id="statBaseDate">—</span> · 已并入最新法规</p>
+          <p>共收录 <span id="statTotal2">—</span> 部法规</p><p>基础库快照 <span id="statBaseDate">—</span> · 已并入在线增量</p>
         </div>
         <div class="set-card">
           <h3>元典核验通道（自填 Key · 缺口自动补缺）</h3>
@@ -532,7 +532,7 @@ LICENSED WORK OR THE USE OR OTHER DEALINGS IN THE LICENSED WORK.
       <button class="nv-read" id="nvReadAll">全部已读</button>
     </div>
     <div class="nv-scroll">
-      <div class="nv-tip" id="nvTip">最新公布的法律、行政法规与司法解释</div>
+      <div class="nv-tip" id="nvTip">仅显示当天或昨天新公布的法规</div>
       <div id="nvList"></div>
     </div>
   </section>
@@ -1520,7 +1520,7 @@ window.__GBFONT_B64='';
   const DATA_SOURCE='https://pingan-sudong.github.io/lawbook-android';
   // 说明：已不再依赖 api.github.com（国内不可达），同步摘要改走 data/sync.json 多通道
   // 版本真相源：raw 立即生效，Pages 作 CDN 兜底；与 build.gradle 同步
-  const APP_VERSION='1.0.25', APP_VERSION_CODE=26;
+  const APP_VERSION='1.0.26', APP_VERSION_CODE=27;
   const RAW_BASE='https://raw.githubusercontent.com/pingan-sudong/lawbook-android/lawmanual-webview/';
   const VER_RAW=RAW_BASE+'version.json';
   const VER_PAGES=DATA_SOURCE+'/version.json';
@@ -1724,9 +1724,16 @@ window.__GBFONT_B64='';
   }
 
   // ---------- 卡片 ----------
+  // 「新法」严格定义：公布日期为当天或昨天；自己补录/修正/历史增量一律不算新法
+  function isNewLaw(d){
+    var p=String((d&&(d.pub||d.gbrq))||'').slice(0,10);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(p))return false;
+    function fmt(ms){var t=new Date(ms);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');}
+    return p===fmt(Date.now())||p===fmt(Date.now()-86400000);
+  }
   function cardHtml(d,kw,withRadio){
     const dl=getDL()[d.key];
-    const st=d.isDelta?'<span class="lc-tag" style="background:var(--zhu);color:#fff">最新</span>':((d.status==='current')?'<span class="lc-tag ok">现行有效</span>':(d.status&&d.status!=='current'?('<span class="lc-tag">'+esc(statusText[d.status]||d.status)+'</span>'):''));
+    const st=isNewLaw(d)?'<span class="lc-tag" style="background:var(--zhu);color:#fff">最新</span>':((d.status==='current')?'<span class="lc-tag ok">现行有效</span>':(d.status&&d.status!=='current'?('<span class="lc-tag">'+esc(statusText[d.status]||d.status)+'</span>'):''));
     const title=highlight(d.n,kw);
     const org=esc(orgOf(d));
     const hitTag=(d._hit==='content'||d._hit==='both')?'<span class="lc-tag hit-tag">正文命中</span>':'';
@@ -2958,7 +2965,7 @@ window.__GBFONT_B64='';
   }
   function gbCollectNotices(){
     var seen={},out=[];
-    LAWS.filter(function(d){return d.isDelta;}).forEach(function(d){
+    LAWS.filter(isNewLaw).forEach(function(d){
       var id='newlaw_'+(d.key||d.n);
       if(seen[id])return;seen[id]=1;
       out.push({id:id,title:d.n,pub:d.pub||'',from:d.from||'',level:d.level||'',
@@ -2977,8 +2984,8 @@ window.__GBFONT_B64='';
           +'<div class="nc-title">'+esc(x.title)+'</div>'
           +'<div class="nc-sub">'+esc(x.level)+' · '+esc(x.source)+(x.from?' · 施行 '+esc(x.from):'')+'</div>'
           +'<div class="nc-foot">点击查看新法全文 ›</div></div>';
-      }).join(''):'<div class="nv-empty"><b>暂无未读新法</b>阅读过的新法会自动移出列表<br>全部法规请到「全部」页检索阅读</div>';
-      $('#nvTip').textContent='未读新法 '+items.length+' 条 · 阅读后自动移除 · 全部法规见「全部」页';
+      }).join(''):'<div class="nv-empty"><b>近两天暂无新法</b>新法仅指当天或昨天公布的法规<br>补录与修订数据不计入新法</div>';
+      $('#nvTip').textContent='仅显示当天或昨天新公布的法规 · 未读 '+items.length+' 条 · 阅读后自动移除';
     }
     var b=$('#noticeBadge'),b2=$('#tabNoticeBadge');
     [b,b2].forEach(function(el){if(!el)return;el.textContent=items.length>99?'99+':items.length;el.classList.toggle('show',items.length>0);});
@@ -2992,11 +2999,11 @@ window.__GBFONT_B64='';
     var all=window.APP_FLK_DELTA.items||[];
     var it=all.filter(function(x){return !isLawRead('newlaw_'+(x.fullKey||x.title),x.fullKey||x.title);});
     if(!it.length){
-      box.innerHTML='<div class="sync-time" style="margin-bottom:6px">官方直采增量：已全部阅读（'+all.length+' 部均可在「全部」页检索）</div>';
+      box.innerHTML='<div class="sync-time" style="margin-bottom:6px">官方来源补录：已全部阅读（'+all.length+' 部均可在「全部」页检索，不计入新法）</div>';
       return;
     }
-    box.innerHTML='<div class="sync-time" style="margin-bottom:6px">官方直采增量：未读 '+it.length+' 部（'+window.APP_FLK_DELTA.generated+' 抓取）</div>'+
-      '<div style="font-size:11px;line-height:1.6;color:var(--ink-3);margin-bottom:8px">阅读后自动移出，全部法规请到「全部」页检索；点击直接阅读，全文自动在线获取并缓存。</div>'+
+    box.innerHTML='<div class="sync-time" style="margin-bottom:6px">官方来源补录：未读 '+it.length+' 部（'+window.APP_FLK_DELTA.generated+' 抓取，不计入新法）</div>'+
+      '<div style="font-size:11px;line-height:1.6;color:var(--ink-3);margin-bottom:8px">补录与修订数据不计入新法；阅读后自动移出，全部法规请到「全部」页检索；点击直接阅读，全文自动在线获取并缓存。</div>'+
       it.map(function(x,i){return '<div class="delta-item" data-i="'+i+'" style="font-size:12px;line-height:1.6;color:var(--ink-2);padding:8px 6px;border-bottom:1px solid var(--line);cursor:pointer">'+
         '<div>'+esc(x.gbrq)+' &nbsp;'+esc(x.title)+'</div>'+
         '<div style="font-size:11px;color:var(--ink-3);margin-top:2px">'+esc(x.source||'')+' · '+esc(x.flxz||'')+' · '+esc(x.zdjgName||'')+' &nbsp;<span style="color:var(--zhu)">'+(x.isFull?'在线阅读 ›':'在线获取 ›')+'</span></div>'+
@@ -3045,7 +3052,7 @@ window.__GBFONT_B64='';
     // 有未读且最新一条与上次已读不同，才弹一次铃铛下拉气泡
     if(unread.length&&unread[0].id!==seen){
       gbToNotify({id:unread[0].id,
-                  title:'新增 '+unread.length+' 部法规',
+                  title:'新法 '+unread.length+' 部',
                   latest:'最新：'+unread[0].title+(unread[0].pub?'（'+unread[0].pub+'）':'')});
     }
     $('#noticeBtn').onclick=gbOpenNoticeView;
@@ -3551,8 +3558,8 @@ window.__GBFONT_B64='';
     if(navigator.onLine===false)return {offline:true};
     autoBusy=true;autoLastTry=Date.now();
     var quiet=(why==='timer'),uiGuard=null;
-    if(!quiet)gbSyncInd('正在更新…',true);
-    uiGuard=setTimeout(function(){if(!quiet)gbSyncInd('后台同步中…',false);},25000);
+    // 先静默比对 revision：本地已最新时不显示「正在更新…」，避免每次打开都闪进度条
+    try{gbSyncInd('',false);}catch(e){}
     try{
       if(window.LawBridge&&typeof window.LawBridge.silentSync==='function'){
         try{window.LawBridge.silentSync();}catch(e){}
@@ -3564,8 +3571,11 @@ window.__GBFONT_B64='';
       // 同 revision 且修订层已应用 → 跳过 3MB 增量包与官方增量，避免重复下载
       if(!force&&rev&&lastRev===rev&&REV_APPLIED===rev){
         autoSyncStamp(rev,0,sync);
-        if(!quiet)autoSyncInd('已是最新',true);
         return {skipped:true,revision:rev};
+      }
+      if(!quiet){
+        gbSyncInd('正在更新…',true);
+        uiGuard=setTimeout(function(){if(!quiet)gbSyncInd('后台同步中…',false);},25000);
       }
       var r=await syncNow(sync);
       var total=(r.custom||0)+(r.added||0)+(r.rev||0);
@@ -3641,23 +3651,32 @@ window.__GBFONT_B64='';
     }
     var manifest=null;
     try{manifest=JSON.parse(await fetchOnlineJson('data/packages.json',4000));}catch(e){}
-    // 主动失效：按后端清单逐包校验字节数，包内容变化即重下覆盖，防止旧缓存钉住脏正文
+    // 主动失效：按后端清单逐包校验原始字节数，包内容变化即重下覆盖，防止旧缓存钉住脏正文
+    // 关键：缓存必须记下「下载时的原始字节数」，不能用 JSON.stringify 重序列化去比服务端文件尺寸，
+    // 否则带缩进/换行的 JSON 每次都被误判为过期，导致第二次打开仍重复下载整包。
+    function textBytes(t){try{return new Blob([t]).size;}catch(e){return 0;}}
     function packBytes(o){try{return new Blob([JSON.stringify(o)]).size;}catch(e){return 0;}}
+    var sizes=(cached&&cached.__sizes)||null;
     var need=SHELL_CORE.filter(function(rel){
       if(!cached||!cached[rel])return true;
       var m=manifest&&manifest.packages&&manifest.packages[rel];
-      return !!(m&&m.size&&packBytes(cached[rel])!==m.size);
+      if(!m||!m.size)return false;
+      var got=sizes&&sizes[rel];
+      return typeof got==='number'?(got!==m.size):(packBytes(cached[rel])!==m.size);  // 老缓存一次性兜底迁移
     });
     if(need.length){
       if(hint)hint.textContent='正在从后端下载法规数据包（'+need.length+' 个）…';
       var packs=Object.assign({},cached||{});
+      packs.__sizes=Object.assign({},sizes||{});
       for(var j=0;j<need.length;j++){
         var rel=need[j];
         try{
           var txt=await fetchOnlineJson(rel,15000);
           var m=manifest&&manifest.packages&&manifest.packages[rel];
-          if(m&&m.size&&new Blob([txt]).size!==m.size)continue;   // 清单字节数校验，防止坏包入缓存
+          var sz=textBytes(txt);
+          if(m&&m.size&&sz!==m.size)continue;   // 清单字节数校验，防止坏包入缓存
           packs[rel]=JSON.parse(txt);
+          packs.__sizes[rel]=sz;
           applyShellData(packs);
           await idbSet(SHELL_CACHE_KEY,packs);
           if(st)st.textContent='已下载 '+rel+'（'+(j+1)+'/'+need.length+'）';

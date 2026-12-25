@@ -1517,10 +1517,13 @@ window.__GBFONT_B64='';
   const PAGE=20;
   const statusText={current:'现行有效',pending:'尚未生效',modified:'已修改',revised:'已修订',repealed:'已废止',abolished:'已废止',expired:'已失效',invalid:'已失效',unknown:'—'};
   const CATS=['全部','宪法','法律','行政法规','司法解释','部门规章','地方性法规','司法案例'];
-  const DATA_SOURCE='https://pingan-sudong.github.io/lawbook-android';
+  // APP 容器通过虚拟域名加载预置离线包（同源、无 file://、无大数据 JS 桥）；
+  // 网页版仍走 GitHub Pages，同一份源码两端复用。
+  const IN_APP=(location.protocol==='https:'&&location.host==='app.lawmanual.local');
+  const DATA_SOURCE=IN_APP?'https://app.lawmanual.local':'https://pingan-sudong.github.io/lawbook-android';
   // 说明：已不再依赖 api.github.com（国内不可达），同步摘要改走 data/sync.json 多通道
   // 版本真相源：raw 立即生效，Pages 作 CDN 兜底；与 build.gradle 同步
-  const APP_VERSION='1.0.29', APP_VERSION_CODE=30;
+  const APP_VERSION='1.0.30', APP_VERSION_CODE=31;
   const RAW_BASE='https://raw.githubusercontent.com/pingan-sudong/lawbook-android/lawmanual-webview/';
   const VER_RAW=RAW_BASE+'version.json';
   const VER_PAGES=DATA_SOURCE+'/version.json';
@@ -2122,31 +2125,11 @@ window.__GBFONT_B64='';
   }
 
   // ---------- 网络 ----------
-  // APP 内优先走原生 127.0.0.1 字节流代理：按字节透传，不经 JS 字符串桥接，
-  // 8.6MB 主包和 4.58MB 网址表不会被 evaluateJavascript 截断，也不会因补 \n 破坏清单尺寸校验。
-  var PROXY_PORT=(window.LawBridge&&typeof window.LawBridge.getProxyPort==='function')
-    ?Number(window.LawBridge.getProxyPort()||0):0;
-  function proxyUrl(url){
-    return PROXY_PORT>0?('http://127.0.0.1:'+PROXY_PORT+'/proxy?u='+encodeURIComponent(url)):url;
-  }
+  // APP 内请求同源虚拟域名，由原生 shouldInterceptRequest 流式返回离线包；
+  // 网页版请求 GitHub Pages / CDN。两端统一走浏览器 fetch，不经 JS 字符串桥。
   async function httpGetText(url,timeoutMs){
     var ms=timeoutMs||12000;
     var run=(async function(){
-      if(PROXY_PORT>0){
-        var pu=proxyUrl(url),psep=(pu.indexOf('?')>=0?'&':'?');
-        var pr=await fetch(pu+psep+'t='+Date.now(),{cache:'no-store'});
-        if(!pr.ok)throw new Error('HTTP '+pr.status);
-        return await pr.text();
-      }
-      if(window.LawBridge&&typeof window.LawBridge.fetch==='function'){
-        return await new Promise((res,rej)=>{
-          const cb='__lawFetch_'+(Math.random().toString(36).slice(2));
-          window[cb]=(ok,a,b)=>{try{delete window[cb];}catch(e){}
-            var body=(typeof a==='string')?a:(typeof b==='string'?b:'');
-            ok?res(body):rej(new Error(body||'网络错误'));};
-          try{window.LawBridge.fetch(url,cb);}catch(e){rej(e);}
-        });
-      }
       const sep=(url.indexOf('?')>=0?'&':'?');
       const r=await fetch(url+sep+'t='+Date.now(),{cache:'no-store'});
       if(!r.ok)throw new Error('HTTP '+r.status);
@@ -3684,7 +3667,7 @@ window.__GBFONT_B64='';
       if(c){window.__GBFONT_RAW=c;return;}
       for(var i=0;i<Math.min(2,SYNC_BASES.length);i++){
         try{
-          var fu=proxyUrl(SYNC_BASES[i]+'data/gbfont.ttf'),fsep=(fu.indexOf('?')>=0?'&':'?');
+          var fu=SYNC_BASES[i]+'data/gbfont.ttf',fsep=(fu.indexOf('?')>=0?'&':'?');
           var r=await fetch(fu+fsep+'t='+Date.now(),{cache:'no-store'});
           if(!r.ok)continue;
           var u=new Uint8Array(await r.arrayBuffer()),s='',CH=0x8000;
@@ -3769,6 +3752,15 @@ window.__GBFONT_B64='';
     setTimeout(function(){ydMaybeAutoFill(window.__GAP_INFO);},1200);
     setTimeout(function(){autoSync(false,'start');},600);
     setTimeout(function(){appCheckVersion(false);},1500);
+    // 原生离线包静默更新完成：虚拟域名已切到新包，重新读本地包刷新界面
+    window.__lawDataUpdated=async function(){
+      try{
+        var ok2=await bootShell();
+        applyRevisionCache();initStats();renderCurrent();gbInitNotices();
+        if(S.isSearch)renderHome();
+        if(ok2)toast('法规数据已自动更新');
+      }catch(e){}
+    };
     if(!ok)try{toast('未能连接后端数据中心，当前无可用数据');}catch(e){}
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);

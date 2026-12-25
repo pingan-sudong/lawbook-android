@@ -1,15 +1,15 @@
 {
-  "versionCode": 23,
-  "versionName": "1.0.22",
+  "versionCode": 25,
+  "versionName": "1.0.24",
   "date": "2026-12-25",
   "apkUrl": "https://pingan-sudong.github.io/lawbook-android/lawmanual-webview.apk",
-  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@94c78bc21826846588957af195e79eddfad18832/lawmanual-webview.apk",
+  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@4ed566a/lawmanual-webview.apk",
   "apkMirrors": [
-    "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@94c78bc21826846588957af195e79eddfad18832/lawmanual-webview.apk",
-    "https://gcore.jsdelivr.net/gh/pingan-sudong/lawbook-android@94c78bc21826846588957af195e79eddfad18832/lawmanual-webview.apk"
+    "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@4ed566a/lawmanual-webview.apk",
+    "https://gcore.jsdelivr.net/gh/pingan-sudong/lawbook-android@4ed566a/lawmanual-webview.apk"
   ],
-  "apkMd5": "150e2a6c41db6de1b364e8aa7a4f4784",
-  "apkSize": 6996815,
-  "changelog": "在线数据更新机制提速与加固：按钮 20 秒总超时必恢复；4.5MB url-map 改为后台异步不阻塞；通道超时收紧并按元典指纹严格校验；同步 4.5 秒完成",
+  "apkMd5": "d9efe1d1166ca559ae230a42075cd167",
+  "apkSize": 2118414,
+  "changelog": "借鉴 Everything 重构查找：内存索引一次性预热、输入即时过滤（10~15ms）、空格且/|或/!排除/\"短语\"/*?通配、title/content/org/level/status/year 字段限定、结果计数与耗时、/ 与 Esc 快捷键；保留空壳架构与全自动增量同步",
   "minVersionCode": 1
 }

@@ -9,13 +9,13 @@
     "yuandianAdded": 0,
     "needLocalFill": false
   },
-  "revision": "2026-12-25-92-fulltext",
+  "revision": "2026-12-25-93-fulltext",
   "upserts": 88,
   "drops": 0,
   "dedupe": 0,
-  "customHash": "7ff60ca05e",
+  "customHash": "7b89d4f68d",
   "customLatest": "生产安全事故隐患排查治理条例",
-  "customCount": 92,
+  "customCount": 93,
   "urlMapVersion": "2026-12-23",
   "urlMapCount": 36458
 }

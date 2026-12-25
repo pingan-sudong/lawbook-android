@@ -3,13 +3,13 @@
   "versionName": "1.0.24",
   "date": "2026-12-25",
   "apkUrl": "https://pingan-sudong.github.io/lawbook-android/lawmanual-webview.apk",
-  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@4ed566a/lawmanual-webview.apk",
+  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@32a9ed3/lawmanual-webview.apk",
   "apkMirrors": [
-    "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@4ed566a/lawmanual-webview.apk",
-    "https://gcore.jsdelivr.net/gh/pingan-sudong/lawbook-android@4ed566a/lawmanual-webview.apk"
+    "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@32a9ed3/lawmanual-webview.apk",
+    "https://gcore.jsdelivr.net/gh/pingan-sudong/lawbook-android@32a9ed3/lawmanual-webview.apk"
   ],
-  "apkMd5": "d9efe1d1166ca559ae230a42075cd167",
-  "apkSize": 2118414,
-  "changelog": "借鉴 Everything 重构查找：内存索引一次性预热、输入即时过滤（10~15ms）、空格且/|或/!排除/\"短语\"/*?通配、title/content/org/level/status/year 字段限定、结果计数与耗时、/ 与 Esc 快捷键；保留空壳架构与全自动增量同步",
+  "apkMd5": "1a8e362e487b16724e7c8c3cd6a99e80",
+  "apkSize": 2118418,
+  "changelog": "网页版数据路径修复：空壳前端与后端 11 包对齐仓库根；全自动同步（启动/回前台/网络恢复/定时）+ 逐条增量补丁；Everything 式内存索引即时检索；首选通道切换至不钉旧端点；修复 IndexedDB 缓存主键",
   "minVersionCode": 1
 }

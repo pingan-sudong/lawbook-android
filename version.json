@@ -1,6 +1,6 @@
 {
-  "versionCode": 27,
-  "versionName": "1.0.26",
+  "versionCode": 28,
+  "versionName": "1.0.27",
   "date": "2026-12-25",
   "apkUrl": "https://pingan-sudong.github.io/lawbook-android/lawmanual-webview.apk",
   "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@f1c12be426cb7daadb8ce0e67d0bb9a220138e09/lawmanual-webview.apk",
@@ -8,8 +8,8 @@
     "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@f1c12be426cb7daadb8ce0e67d0bb9a220138e09/lawmanual-webview.apk",
     "https://gcore.jsdelivr.net/gh/pingan-sudong/lawbook-android@f1c12be426cb7daadb8ce0e67d0bb9a220138e09/lawmanual-webview.apk"
   ],
-  "apkMd5": "95b8c8db8095f67e40002a37def306e1",
-  "apkSize": 2119484,
-  "changelog": "修正「新法」定义：仅当天或昨天公布的法规才标「最新」并进入新法通知，补录、修订与历史增量不再计入；修复已缓存后再次打开仍重复下载数据包与闪现进度条的问题，revision 未变时零大包下载",
+  "apkMd5": "c0b562a7e675e58a028a3f18b5621f3f",
+  "apkSize": 2119937,
+  "changelog": "网页版增加页面版本自检：绕过 Pages 600 秒 HTML 缓存探测新版并自动刷新，避免旧界面逻辑滞留；延续 v1.0.26 新法仅认当天或昨天公布、补录修订不计入，以及已缓存后零重复下载",
   "minVersionCode": 1
 }

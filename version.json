@@ -3,6 +3,11 @@
   "versionName": "1.0.18",
   "date": "2026-12-25",
   "apkUrl": "https://pingan-sudong.github.io/lawbook-android/lawmanual-webview.apk",
+  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@001594822e7e11a4be2a7f05681fc08b4b673b2a/lawmanual-webview.apk",
+  "apkMirrors": [
+    "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@001594822e7e11a4be2a7f05681fc08b4b673b2a/lawmanual-webview.apk",
+    "https://gcore.jsdelivr.net/gh/pingan-sudong/lawbook-android@001594822e7e11a4be2a7f05681fc08b4b673b2a/lawmanual-webview.apk"
+  ],
   "apkMd5": "00743c0c78a22549a4a5dcf1d5f47fcb",
   "apkSize": 6968978,
   "changelog": "自动消除抓取正文的编辑署名与相关链接噪声；元典按名核验覆写南极法正文；元典 Key 双写原生私密设置，覆盖升级后自动保留",

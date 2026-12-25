@@ -1,6 +1,6 @@
 {
-  "versionCode": 29,
-  "versionName": "1.0.28",
+  "versionCode": 30,
+  "versionName": "1.0.29",
   "date": "2026-12-25",
   "apkUrl": "https://pingan-sudong.github.io/lawbook-android/lawmanual-webview.apk",
   "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@e72a2aa36a0838e4775b008714a230c4a04bc831/lawmanual-webview.apk",
@@ -8,8 +8,8 @@
     "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@e72a2aa36a0838e4775b008714a230c4a04bc831/lawmanual-webview.apk",
     "https://gcore.jsdelivr.net/gh/pingan-sudong/lawbook-android@e72a2aa36a0838e4775b008714a230c4a04bc831/lawmanual-webview.apk"
   ],
-  "apkMd5": "31f871e7701e1f9ab15fdc7fc106d625",
-  "apkSize": 2120464,
-  "changelog": "修复再次打开法规总数回退（33,859 变 33,851、南极 2 条变 1 条）：在线同步新增条目持久化进外壳缓存，并以数据中心 revision 作为缓存指纹强制失效旧缓存；延续新法仅认当天或昨天公布、零重复下载与网页版自动刷新",
+  "apkMd5": "09004772ac2ca457b3187c15fe823e5f",
+  "apkSize": 2122981,
+  "changelog": "修复 APK 版首页无数据：原生网络桥接由逐行补 \\n 的字符串回调改为 127.0.0.1 字节流代理，8.6MB 主包与 4.58MB 网址表按字节透传，清单尺寸校验通过，索引与全文恢复正常；延续新法仅认当天或昨天、已缓存零重复下载",
   "minVersionCode": 1
 }

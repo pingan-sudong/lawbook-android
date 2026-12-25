@@ -294,15 +294,29 @@
     },
     {
       "host": "chinare.lc.mnr.gov.cn",
-      "pathRe": "/contents/15/",
+      "pathRe": "/contents/",
       "type": "html",
       "selectors": [
+        "#artibody",
         "div.content"
       ],
       "excludes": [],
-      "tailCut": "^（来源：自然资源部）$",
+      "tailCut": null,
       "finalArticleCut": true,
-      "note": "自然资源部极地法规库：正文纯净，无编辑署名/相关文章噪声",
+      "note": "自然资源部极地法规库：正文纯净，无编辑署名/相关文章",
+      "source": "probed-v1.0.18-clean-source"
+    },
+    {
+      "host": "www.js.msa.gov.cn",
+      "pathRe": "/art/",
+      "type": "html",
+      "selectors": [
+        "div.mob_contain"
+      ],
+      "excludes": [],
+      "tailCut": null,
+      "finalArticleCut": true,
+      "note": "江苏海事局转载法律全文：正文纯净",
       "source": "probed-v1.0.18-clean-source"
     }
   ]

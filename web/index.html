@@ -1520,7 +1520,7 @@ window.__GBFONT_B64='';
   const DATA_SOURCE='https://pingan-sudong.github.io/lawbook-android';
   // 说明：已不再依赖 api.github.com（国内不可达），同步摘要改走 data/sync.json 多通道
   // 版本真相源：raw 立即生效，Pages 作 CDN 兜底；与 build.gradle 同步
-  const APP_VERSION='1.0.27', APP_VERSION_CODE=28;
+  const APP_VERSION='1.0.28', APP_VERSION_CODE=29;
   const RAW_BASE='https://raw.githubusercontent.com/pingan-sudong/lawbook-android/lawmanual-webview/';
   const VER_RAW=RAW_BASE+'version.json';
   const VER_PAGES=DATA_SOURCE+'/version.json';
@@ -3356,6 +3356,8 @@ window.__GBFONT_B64='';
     return null;
   }
   // 在线条目合并：同 key 改为「覆盖更新」（连接最新数据库），不再只增不改
+  // 同步中新增的条目同时登记到 EXTRA_ROWS，持久化进外壳缓存，避免下次打开因 revision 门禁跳过同步而回退
+  var EXTRA_ROWS={};
   function gbMergeSilent(items){
     if(!Array.isArray(items)||!items.length)return 0;
     var keys=new Set(LAWS.map(function(x){return x.key;})),changed=0;
@@ -3372,6 +3374,7 @@ window.__GBFONT_B64='';
         return;
       }
       keys.add(a[6]);
+      EXTRA_ROWS[a[6]]=raw;
       LAWS.push({i:LAWS.length,n:a[0],pub:a[1],from:a[2],level:a[3],status:a[4],
                  versions:a[5],key:a[6],cat6:a[7],dept:a[8],isDelta:true,
                  sourceName:a[8]||'中国法律手册在线版'});
@@ -3493,6 +3496,7 @@ window.__GBFONT_B64='';
     if(p.gapInfo)window.__GAP_INFO=p.gapInfo;
     REV_APPLIED=p.revision;
     revStore({revision:p.revision,upserts:p.upserts||[],drops:p.drops||[],dedupe:p.dedupe||[]});
+    persistShellExtra();
     if(n){initStats();renderCurrent();}
     try{var nt=gbRenderNotices();if(nt&&nt.length)gbToNotify(nt[0]);}catch(e){}
     return n;
@@ -3540,6 +3544,7 @@ window.__GBFONT_B64='';
       try{localStorage.setItem('law_silent_delta',JSON.stringify(news.slice(0,200)));}catch(e){}
     }catch(e){if(!res.err)res.err='官方增量不可达';}
     try{res.rev=await syncRevision(false,syncMeta);}catch(e){}
+    await persistShellExtra();
     if(res.custom||res.added||res.rev){
       initStats();renderCurrent();
       try{var nt=gbRenderNotices();if(nt&&nt.length)gbToNotify(nt[0]);}catch(e){}
@@ -3625,6 +3630,22 @@ window.__GBFONT_B64='';
   }
   function gbSilentSync(){return autoSync(false,'startup');}
 
+  // 把同步阶段新增的在线条目持久化到外壳缓存，保证再次打开 recreation 后法规总数与正文不回退
+  async function persistShellExtra(){
+    try{
+      var rows=Object.keys(EXTRA_ROWS).map(function(k){return EXTRA_ROWS[k];});
+      if(!rows.length)return;
+      var packs=await idbGet(SHELL_CACHE_KEY);
+      if(!packs)return;
+      var old=Array.isArray(packs.__extra)?packs.__extra:[];
+      var seen=new Set(old.map(function(x){var a=normalizeLaw(x);return a?a[6]:'';}));
+      var add=rows.filter(function(x){var a=normalizeLaw(x);if(!a||!a[6]||seen.has(a[6]))return false;seen.add(a[6]);return true;});
+      if(!add.length)return;
+      packs.__extra=old.concat(add);
+      await idbSet(SHELL_CACHE_KEY,packs);
+    }catch(e){}
+  }
+
   // ===== 空壳启动：后端生产数据，前端只下载并缓存（IndexedDB），不再内嵌法规数据 =====
   var SHELL_CACHE_KEY='SHELL/DATA';
   var SHELL_CORE=['data/app-data.json','data/fulltext.json','data/flk-delta.json','data/delta-new.json'];
@@ -3638,6 +3659,7 @@ window.__GBFONT_B64='';
     FT=window.APP_FULLTEXT||{};
     rebuildLawsFromD();
     applyFlkDelta();
+    if(packs.__extra&&packs.__extra.length)gbMergeSilent(packs.__extra);
     FT_KEYS=Object.keys(FT);
     contentIndexDirty=true;lawIndexDirty=true;
     window.APP_LAWS=LAWS;
@@ -3669,25 +3691,34 @@ window.__GBFONT_B64='';
       applyShellData(cached);
       if(st)st.textContent='已从本地缓存加载 · 正在自动检查后端更新…';
     }
-    var manifest=null;
+    var manifest=null,syncMeta=null;
     try{manifest=JSON.parse(await fetchOnlineJson('data/packages.json',4000));}catch(e){}
-    // 主动失效：按后端清单逐包校验原始字节数，包内容变化即重下覆盖，防止旧缓存钉住脏正文
-    // 关键：缓存必须记下「下载时的原始字节数」，不能用 JSON.stringify 重序列化去比服务端文件尺寸，
+    try{syncMeta=JSON.parse(await fetchOnlineJson('data/sync.json',4000));}catch(e){}
+    var wantRev=String((syncMeta&&syncMeta.revision)||'');
+    // 双保险失效：① 数据中心 revision 变化即无条件重下核心包（即使包尺寸碰巧相同）；
+    // ② 按后端清单逐包校验原始字节数，防止旧缓存钉住脏正文。
+    // 缓存必须记下「下载时的原始字节数」，不能用 JSON.stringify 重序列化去比服务端文件尺寸，
     // 否则带缩进/换行的 JSON 每次都被误判为过期，导致第二次打开仍重复下载整包。
     function textBytes(t){try{return new Blob([t]).size;}catch(e){return 0;}}
     function packBytes(o){try{return new Blob([JSON.stringify(o)]).size;}catch(e){return 0;}}
     var sizes=(cached&&cached.__sizes)||null;
+    var revChanged=!!(wantRev&&cached&&cached.__rev!==wantRev);
     var need=SHELL_CORE.filter(function(rel){
       if(!cached||!cached[rel])return true;
+      if(revChanged)return true;
       var m=manifest&&manifest.packages&&manifest.packages[rel];
       if(!m||!m.size)return false;
       var got=sizes&&sizes[rel];
       return typeof got==='number'?(got!==m.size):(packBytes(cached[rel])!==m.size);  // 老缓存一次性兜底迁移
     });
+    if(revChanged){
+      try{localStorage.setItem(AUTO_REV_KEY,'');}catch(e){}
+    }
     if(need.length){
       if(hint)hint.textContent='正在从后端下载法规数据包（'+need.length+' 个）…';
       var packs=Object.assign({},cached||{});
       packs.__sizes=Object.assign({},sizes||{});
+      if(revChanged)packs.__extra=[];   // 修订层变化，旧增量登记作废，待本次同步重新收集
       for(var j=0;j<need.length;j++){
         var rel=need[j];
         try{
@@ -3697,6 +3728,7 @@ window.__GBFONT_B64='';
           if(m&&m.size&&sz!==m.size)continue;   // 清单字节数校验，防止坏包入缓存
           packs[rel]=JSON.parse(txt);
           packs.__sizes[rel]=sz;
+          packs.__rev=wantRev;
           applyShellData(packs);
           await idbSet(SHELL_CACHE_KEY,packs);
           if(st)st.textContent='已下载 '+rel+'（'+(j+1)+'/'+need.length+'）';
@@ -3704,6 +3736,9 @@ window.__GBFONT_B64='';
       }
       if(hint&&$('#syncHint').textContent.indexOf('正在从后端下载')===0)
         hint.textContent='自动同步已开启：启动、回到前台、网络恢复及每 10 分钟自动检查；仅当数据中心发布新数据包时下载更新。';
+    }else if(cached&&cached.__rev!==wantRev&&wantRev){
+      packs=Object.assign({},cached);packs.__rev=wantRev;
+      try{await idbSet(SHELL_CACHE_KEY,packs);}catch(e){}
     }
     setTimeout(loadShellFont,300);
     setTimeout(loadUrlMap,300);

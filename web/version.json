@@ -1,15 +1,15 @@
 {
-  "versionCode": 28,
-  "versionName": "1.0.27",
+  "versionCode": 29,
+  "versionName": "1.0.28",
   "date": "2026-12-25",
   "apkUrl": "https://pingan-sudong.github.io/lawbook-android/lawmanual-webview.apk",
-  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@9b0431bd3f68f4356f7c3a2a5cf3ff649bf2ddd4/lawmanual-webview.apk",
+  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@e263759/lawmanual-webview.apk",
   "apkMirrors": [
-    "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@9b0431bd3f68f4356f7c3a2a5cf3ff649bf2ddd4/lawmanual-webview.apk",
-    "https://gcore.jsdelivr.net/gh/pingan-sudong/lawbook-android@9b0431bd3f68f4356f7c3a2a5cf3ff649bf2ddd4/lawmanual-webview.apk"
+    "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@e263759/lawmanual-webview.apk",
+    "https://gcore.jsdelivr.net/gh/pingan-sudong/lawbook-android@e263759/lawmanual-webview.apk"
   ],
-  "apkMd5": "c0b562a7e675e58a028a3f18b5621f3f",
-  "apkSize": 2119937,
-  "changelog": "网页版增加页面版本自检：绕过 Pages 600 秒 HTML 缓存探测新版并自动刷新，避免旧界面逻辑滞留；延续 v1.0.26 新法仅认当天或昨天公布、补录修订不计入，以及已缓存后零重复下载",
+  "apkMd5": "31f871e7701e1f9ab15fdc7fc106d625",
+  "apkSize": 2120464,
+  "changelog": "修复再次打开法规总数回退（33,859 变 33,851、南极 2 条变 1 条）：在线同步新增条目持久化进外壳缓存，并以数据中心 revision 作为缓存指纹强制失效旧缓存；延续新法仅认当天或昨天公布、零重复下载与网页版自动刷新",
   "minVersionCode": 1
 }

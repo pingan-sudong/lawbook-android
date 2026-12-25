@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "note": "后端数据真相源包清单：前端为空壳，仅按此清单下载并缓存",
+  "packages": {
+    "data/app-data.json": {
+      "size": 8598299,
+      "md5": "052a1cf1118dbac17caeb6d7299e70c2"
+    },
+    "data/fulltext.json": {
+      "size": 3644666,
+      "md5": "df115d10d65c9f9dd331ac35391ce0c5"
+    },
+    "data/delta-new.json": {
+      "size": 5515,
+      "md5": "038c8e9141a498b41e7fb11079954ed6"
+    },
+    "data/flk-delta.json": {
+      "size": 1917,
+      "md5": "21cab5b8bbdfa64c8286ca053bd8ef3b"
+    },
+    "data/gbfont.ttf": {
+      "size": 2858608,
+      "md5": "660b885fd876d8daead0f780d8da8130"
+    },
+    "custom-delta.json": {
+      "size": 3030361,
+      "md5": "3ee716c597e412d75d20c7d180e28cbe"
+    },
+    "data/url-map.json": {
+      "size": 4583376,
+      "md5": "870ac5a322b96c8b2319648886eac00e"
+    },
+    "data/laws.json": {
+      "size": 556,
+      "md5": "631a9aa8ca24b58ead972944cb1f73f1"
+    },
+    "data/revision.json": {
+      "size": 179518,
+      "md5": "196e28accbadc00ffd78fc8754e58f70"
+    },
+    "data/patch.json": {
+      "size": 204,
+      "md5": "62123eaae26fd7c5b6be6f1288849251"
+    },
+    "data/sync.json": {
+      "size": 265,
+      "md5": "9626f3943e443b58d6540e8fa0951478"
+    }
+  }
+}

@@ -1,15 +1,15 @@
 {
-  "versionCode": 19,
-  "versionName": "1.0.18",
+  "versionCode": 24,
+  "versionName": "1.0.23",
   "date": "2026-12-25",
   "apkUrl": "https://pingan-sudong.github.io/lawbook-android/lawmanual-webview.apk",
-  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@001594822e7e11a4be2a7f05681fc08b4b673b2a/lawmanual-webview.apk",
+  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@94c78bc21826846588957af195e79eddfad18832/lawmanual-webview.apk",
   "apkMirrors": [
-    "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@001594822e7e11a4be2a7f05681fc08b4b673b2a/lawmanual-webview.apk",
-    "https://gcore.jsdelivr.net/gh/pingan-sudong/lawbook-android@001594822e7e11a4be2a7f05681fc08b4b673b2a/lawmanual-webview.apk"
+    "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@94c78bc21826846588957af195e79eddfad18832/lawmanual-webview.apk",
+    "https://gcore.jsdelivr.net/gh/pingan-sudong/lawbook-android@94c78bc21826846588957af195e79eddfad18832/lawmanual-webview.apk"
   ],
-  "apkMd5": "00743c0c78a22549a4a5dcf1d5f47fcb",
-  "apkSize": 6968978,
-  "changelog": "自动消除抓取正文的编辑署名与相关链接噪声；元典按名核验覆写南极法正文；元典 Key 双写原生私密设置，覆盖升级后自动保留",
+  "apkMd5": "7907487646afeb8e6ca857ca8bdea412",
+  "apkSize": 2116430,
+  "changelog": "架构重构：前端空壳化（7.2MB→756KB，数据全部由后端生产）；启动/回前台/网络恢复/定时全自动同步；逐条增量补丁（单条更新只下几十 KB，不下 2.9MB 全量包）；修复 IndexedDB 缓存主键导致的写入失败",
   "minVersionCode": 1
 }

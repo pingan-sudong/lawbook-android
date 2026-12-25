@@ -1,15 +1,15 @@
 {
-  "versionCode": 30,
-  "versionName": "1.0.29",
+  "versionCode": 31,
+  "versionName": "1.0.30",
   "date": "2026-12-25",
   "apkUrl": "https://pingan-sudong.github.io/lawbook-android/lawmanual-webview.apk",
-  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@43328baab1cfd33d9f6c2ae667af152f766028fb/lawmanual-webview.apk",
+  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@977157cc5f43c80c7b331a4ff8d9eb46a16defcc/lawmanual-webview.apk",
   "apkMirrors": [
-    "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@43328baab1cfd33d9f6c2ae667af152f766028fb/lawmanual-webview.apk",
-    "https://gcore.jsdelivr.net/gh/pingan-sudong/lawbook-android@43328baab1cfd33d9f6c2ae667af152f766028fb/lawmanual-webview.apk"
+    "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@977157cc5f43c80c7b331a4ff8d9eb46a16defcc/lawmanual-webview.apk",
+    "https://gcore.jsdelivr.net/gh/pingan-sudong/lawbook-android@977157cc5f43c80c7b331a4ff8d9eb46a16defcc/lawmanual-webview.apk"
   ],
-  "apkMd5": "09004772ac2ca457b3187c15fe823e5f",
-  "apkSize": 2122981,
-  "changelog": "修复 APK 版首页无数据：原生网络桥接由逐行补 \\n 的字符串回调改为 127.0.0.1 字节流代理，8.6MB 主包与 4.58MB 网址表按字节透传，清单尺寸校验通过，索引与全文恢复正常；延续新法仅认当天或昨天、已缓存零重复下载",
+  "apkMd5": "e99411f023abc331e6817f1a2dd3a037",
+  "apkSize": 5458052,
+  "changelog": "参照 Android 官方架构与阿里/蚂蚁 H5 容器离线包规范重构：预置 11 个后端数据包进 APK，虚拟域名同源加载并本地拦截，安装打开即显示全量 33,859 部法规，首屏不再依赖远端拉包；后台按 size+MD5 静默增量校验并原子切换新包，数据更新与阅读器解耦；延续新法仅认当天或昨天、已缓存零重复下载",
   "minVersionCode": 1
 }

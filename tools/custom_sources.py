@@ -749,8 +749,9 @@ def clean_title(t, soup):
 
 # ===== 正文文字筛选：剔除导航、网页栏目、新闻链接、解读与署名行 =====
 NAV_START = re.compile(r'^(当前位置|所在位置|您当前的位置|首页\s*[>＞»]|通知公告\s*[>＞»])')
-META_LINE = re.compile(r'^(来源|编辑|审核|校对|初审|复审|终审|责任编辑|发布时间|发布日期|作者|供稿)[\s:：]')
-SECTION_NOISE = re.compile(r'^(图片新闻|人大要闻|专题报道|人大工作|最新动态|工作动态|通知公告|媒体聚焦|相关新闻|延伸阅读|友情链接|网站地图|主办单位|版权所有|相关解读|政策解读|法规解读|要闻|新闻中心|权威发布|数说人大|代表行动|理论学习)')
+META_LINE = re.compile(r'^(来源|编\s*辑|责\s*编|主\s*编|审\s*核|校\s*对|初\s*审|复\s*审|终\s*审|责任编辑|发布时间|发布日期|作者|供稿)[\s:：]')
+SECTION_NOISE = re.compile(r'^(图片新闻|人大要闻|专题报道|人大工作|最新动态|工作动态|通知公告|媒体聚焦|相关新闻|相关文章|相关链接|相关法规|相关文件|延伸阅读|友情链接|网站地图|主办单位|版权所有|相关解读|政策解读|法规解读|要闻|新闻中心|权威发布|数说人大|代表行动|理论学习)')
+COMMENT_ART = re.compile(r'^\s*(?:-->|<!--|/\*|\*/|</?[a-z]+[^>]*>|\}\s*$)', re.I)
 ART_RE = re.compile(r'^第\s*[一二三四五六七八九十百零〇\d]+\s*条')
 CHAP_RE = re.compile(r'^第\s*[一二三四五六七八九十百零〇\d]+\s*[章节]')
 ITEM_RE = re.compile(r'^[（(]\s*[一二三四五六七八九十百零〇\d]+\s*[)）]')
@@ -773,6 +774,35 @@ def is_cut_marker(t):
     return False
 
 FINAL_ART = re.compile(r'本(?:条例|办法|规定|法)\s*自.{0,30}施行')
+
+
+def clean_blocks(blocks):
+    """统一正文去噪（官方源 / 元典兜底 / 自定义源共用）。
+
+    删网页署名（编 辑 / 责 编 / 责任编辑 / 来源）、栏目导航（相关文章 / 相关链接）、
+    HTML 注释残余（-->），并在末条施行条款之后只保留合法条文，彻底剔除网页外壳。
+    """
+    if not blocks or len(blocks) < 3:
+        return blocks
+    texts = [b.get('x', '') if isinstance(b, dict) else str(b) for b in blocks]
+    art_i = next((i for i, t in enumerate(texts) if ART_RE.match(t.strip())), -1)
+    if art_i < 0:
+        return blocks
+    final_i = [i for i in range(art_i, len(texts)) if FINAL_ART.search(texts[i])]
+    limit = (final_i[-1] + 1) if final_i else len(texts)
+    out = []
+    for i, t in enumerate(texts):
+        s = t.strip()
+        if i >= limit and not (ART_RE.match(s) or CHAP_RE.match(s) or ITEM_RE.match(s)):
+            continue
+        if COMMENT_ART.match(s) or is_drop_line(s):
+            continue
+        if len(s) <= 40 and (META_LINE.match(s) or SECTION_NOISE.match(s)):
+            continue
+        if re.match(r'^(相关链接|责任编辑|扫一扫|分享到|版权所有|网站地图|打印本页|关闭窗口|上一篇|下一篇)', s):
+            continue
+        out.append(dict(blocks[i], x=t) if isinstance(blocks[i], dict) else {'t': 'p', 'x': t})
+    return out
 
 
 def trim_body_blocks(blocks, tail_cut=None, final_article_cut=False):
@@ -811,8 +841,8 @@ def trim_body_blocks(blocks, tail_cut=None, final_article_cut=False):
                 break
     out = [(i, orig[i]) for i in range(len(orig)) if i not in drop and i < cut]
     if sum(1 for _, t in out if ART_RE.match(t.strip())) < 3 or sum(len(t) for _, t in out) < 200:
-        return blocks
-    return [dict(blocks[i], x=t) if isinstance(blocks[i], dict) else {'t': 'p', 'x': t} for i, t in out]
+        return clean_blocks(blocks)
+    return clean_blocks([dict(blocks[i], x=t) if isinstance(blocks[i], dict) else {'t': 'p', 'x': t} for i, t in out])
 
 
 

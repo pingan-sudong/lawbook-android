@@ -36,6 +36,10 @@ try:
     import crawl_official as co
 except Exception:
     co = None
+try:
+    import custom_sources as cs
+except Exception:
+    cs = None
 
 
 def load_key():
@@ -218,7 +222,8 @@ def content_to_blocks(content):
         is_h = bool(re.match(r'^第[一二三四五六七八九十百零\d]+条', t)
                     or re.match(r'^第[一二三四五六七八九十百]+[章节]', t))
         blocks.append({'t': 'h' if is_h else 'p', 'x': t})
-    return blocks
+    # 元典返回正文同样走统一去噪，剔除网页署名、栏目与注释残余
+    return cs.clean_blocks(blocks) if cs else blocks
 
 
 def main():

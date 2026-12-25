@@ -222,6 +222,7 @@ def main(dry=None):
                     is_h = bool(re.match(r'^第[一二三四五六七八九十百零]+条', t)
                                 or re.match(r'^第[一二三四五六七八九十百零]+[章节]', t))
                     blocks.append({'t': 'h' if is_h else 'p', 'x': t})
+                blocks = cs.clean_blocks(blocks)
                 doc = {'title': title, 'date': c.get('fbrq') or m.get('date') or '',
                        'source': '元典兜底核验', 'url': c.get('url') or m.get('url') or '',
                        'level': xl or '待核', 'key': 'MENTION/' + str(c.get('id') or k),

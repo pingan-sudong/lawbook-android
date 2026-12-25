@@ -53736,7 +53736,7 @@
       "key": "CUSTOM/中国人大网/http://www.npc.gov.cn/npc/c2/c30834/202611/t20261106_458555.html",
       "level": "法律",
       "category": "法律",
-      "source": "自然资源部极地法规库",
+      "source": "元典开放平台",
       "url": "https://chinare.lc.mnr.gov.cn/contents/15/3153.html",
       "blocks": [
         {
@@ -54297,7 +54297,26 @@
         }
       ],
       "verifiedBy": "元典开放平台",
-      "yuandianId": "50a1c7bfa879a4028817479f00bf35ed"
+      "yuandianId": "50a1c7bfa879a4028817479f00bf35ed",
+      "dept": "全国人民代表大会常务委员会",
+      "yuandianVerified": {
+        "date": "2026-12-25",
+        "id": "50a1c7bfa879a4028817479f00bf35ed",
+        "fbbm": "全国人大常委会",
+        "fwzh": "中华人民共和国主席令第87号",
+        "blocks": 139,
+        "noise": 0
+      }
     }
-  ]
+  ],
+  "ydStatus": {
+    "date": "2026-12-25",
+    "candidates": 5,
+    "filtered": 1,
+    "keyConfigured": true,
+    "added": 1,
+    "pointsLeft": 15,
+    "verified": "中华人民共和国南极活动与环境保护法",
+    "note": "按名元典核验：详情 7760 字 / 139 块，零网页噪声，已覆写正文"
+  }
 }

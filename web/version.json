@@ -1,6 +1,6 @@
 {
-  "versionCode": 25,
-  "versionName": "1.0.24",
+  "versionCode": 26,
+  "versionName": "1.0.25",
   "date": "2026-12-25",
   "apkUrl": "https://pingan-sudong.github.io/lawbook-android/lawmanual-webview.apk",
   "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@23bb656/lawmanual-webview.apk",
@@ -8,8 +8,8 @@
     "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@23bb656/lawmanual-webview.apk",
     "https://gcore.jsdelivr.net/gh/pingan-sudong/lawbook-android@23bb656/lawmanual-webview.apk"
   ],
-  "apkMd5": "d493181ff2d74cbf79f26361049d572e",
-  "apkSize": 2118418,
-  "changelog": "网页版数据路径修复：空壳前端与后端 11 包对齐仓库根；全自动同步（启动/回前台/网络恢复/定时）+ 逐条增量补丁；Everything 式内存索引即时检索；首选通道切换至不钉旧端点；修复 IndexedDB 缓存主键",
+  "apkMd5": "c60dba3cef51e579563f38fd67c9ee63",
+  "apkSize": 2118798,
+  "changelog": "修复正文不可读：补齐官网链接表 data/url-map.json 后台预热与按需加载，3 万余部法规在线全文重建恢复正常；移除卡片误触下载热区，点卡片即开正文；清除南极法 NPC/4 旧版 195 块脏正文，统一为元典核验 139 块干净版",
   "minVersionCode": 1
 }

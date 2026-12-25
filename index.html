@@ -1520,7 +1520,7 @@ window.__GBFONT_B64='';
   const DATA_SOURCE='https://pingan-sudong.github.io/lawbook-android';
   // 说明：已不再依赖 api.github.com（国内不可达），同步摘要改走 data/sync.json 多通道
   // 版本真相源：raw 立即生效，Pages 作 CDN 兜底；与 build.gradle 同步
-  const APP_VERSION='1.0.24', APP_VERSION_CODE=25;
+  const APP_VERSION='1.0.25', APP_VERSION_CODE=26;
   const RAW_BASE='https://raw.githubusercontent.com/pingan-sudong/lawbook-android/lawmanual-webview/';
   const VER_RAW=RAW_BASE+'version.json';
   const VER_PAGES=DATA_SOURCE+'/version.json';
@@ -1736,7 +1736,7 @@ window.__GBFONT_B64='';
     return '<div class="law-card" data-key="'+esc(d.key)+'">'+
       '<div class="lc-main" data-read="'+esc(d.key)+'">'+
         '<div class="lc-title">'+title+'</div>'+
-        '<div class="lc-tags"><span class="lc-tag">'+esc(d.level||'法律')+'</span>'+st+hitTag+(withRadio?'':(dl?'<span class="lc-tag dl-tag">已下载</span>':'<span class="lc-tag dl-mini" data-radio="'+esc(d.key)+'">点击下载</span>'))+'<span class="lc-org">'+org+'</span></div>'+
+        '<div class="lc-tags"><span class="lc-tag">'+esc(d.level||'法律')+'</span>'+st+hitTag+(withRadio?'':(dl?'<span class="lc-tag dl-tag">已下载</span>':'<span class="lc-tag dl-mini">可下载</span>'))+'<span class="lc-org">'+org+'</span></div>'+
         '<div class="lc-meta">公布：'+esc(d.pub||'—')+'　施行：'+esc(d.from||'—')+'</div>'+
         snHtml+fileHtml+
       '</div>'+
@@ -1874,6 +1874,26 @@ window.__GBFONT_B64='';
     window.APP_URLMAP=obj;
   }
   initUrlMap(window.APP_URLMAP);
+  // 空壳架构下官网链接表由后端 data/url-map.json 提供；缓存优先、后台预热、按需等待，
+  // 否则 urlOf(key) 只能拼路径，DLC 等分类会 404 导致在线全文重建失败
+  const URLMAP_CACHE_KEY='SHELL/URLMAP';
+  var urlMapPromise=null;
+  function loadUrlMap(){
+    if(URL_MAP)return Promise.resolve(URL_MAP);
+    if(urlMapPromise)return urlMapPromise;
+    urlMapPromise=(async function(){
+      try{
+        var c=await idbGet(URLMAP_CACHE_KEY);
+        if(c&&Array.isArray(c.m)&&Array.isArray(c.s)){initUrlMap(c);return URL_MAP;}
+      }catch(e){}
+      try{
+        var j=JSON.parse(await fetchOnlineJson('data/url-map.json',15000));
+        if(j&&Array.isArray(j.m)&&Array.isArray(j.s)){initUrlMap(j);await idbSet(URLMAP_CACHE_KEY,j);}
+      }catch(e){}
+      return URL_MAP;
+    })();
+    return urlMapPromise;
+  }
   function lawSlug(s){
     return String(s||'')
       .replace(/\(([^)]*)\)$/,function(_,p){return /^\d{4}-\d{2}-\d{2}$/.test(p)?p:('('+p+')');})
@@ -2040,6 +2060,7 @@ window.__GBFONT_B64='';
     }
     const d=LAWS.find(x=>x.key===key);
     if(!d) return null;
+    if(!URL_MAP)await loadUrlMap();               // 先确保官网链接映射可用，避免拼错路径 404
     const url=urlOf(key);
     toast('正在从在线版获取全文…');                 // 三级：在线重建
     try{
@@ -3640,6 +3661,7 @@ window.__GBFONT_B64='';
         hint.textContent='自动同步已开启：启动、回到前台、网络恢复及每 10 分钟自动检查；仅当数据中心发布新数据包时下载更新。';
     }
     setTimeout(loadShellFont,300);
+    setTimeout(loadUrlMap,300);
     try{buildLawIndex();syncContentIndex();}catch(e){}   // 内存索引预热，首次输入即毫秒级
     return !!(window.APP_DATA&&window.APP_DATA.laws&&window.APP_DATA.laws.length);
   }

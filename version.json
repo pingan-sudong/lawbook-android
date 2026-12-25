@@ -1,9 +1,10 @@
 {
-  "versionCode": 17,
-  "versionName": "1.0.16",
+  "versionCode": 18,
+  "versionName": "1.0.17",
   "date": "2026-12-25",
   "apkUrl": "https://pingan-sudong.github.io/lawbook-android/lawmanual-webview.apk",
-  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@53f4778a68296bf8269b5d35a4fdb746e1eaa01c/lawmanual-webview.apk",
-  "changelog": "检索重构：支持按标题/正文分别检索、正文命中片段与阅读定位；修正元典核验通道状态文案",
+  "apkMd5": "2c41fc97250abdd6f936505d5203191c",
+  "apkSize": 6940111,
+  "changelog": "修复更新通道：补齐原生下载/安装桥接，MD5 与结构强校验防损坏包，支持免重复下载与返回后继续安装",
   "minVersionCode": 1
 }

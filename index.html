@@ -1515,7 +1515,7 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
   const DATA_SOURCE='https://pingan-sudong.github.io/lawbook-android';
   // 说明：已不再依赖 api.github.com（国内不可达），同步摘要改走 data/sync.json 多通道
   // 版本真相源：raw 立即生效，Pages 作 CDN 兜底；与 build.gradle 同步
-  const APP_VERSION='1.0.16', APP_VERSION_CODE=17;
+  const APP_VERSION='1.0.17', APP_VERSION_CODE=18;
   const RAW_BASE='https://raw.githubusercontent.com/pingan-sudong/lawbook-android/lawmanual-webview/';
   const VER_RAW=RAW_BASE+'version.json';
   const VER_PAGES=DATA_SOURCE+'/version.json';
@@ -2855,24 +2855,26 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
   function verEsc(s){return String(s||'').replace(/[&<>"]/g,function(c){
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
   function appLocalVersion(){
-    if(window.LawBridge&&typeof window.LawBridge.getAppVersion==='function'){
+    var B=window.LawBridge;
+    if(B&&typeof B.getAppVersion==='function'){
       try{
-        var p=String(window.LawBridge.getAppVersion()||'').split('|');
+        var p=String(B.getAppVersion()||'').split('|');
         return {name:p[0]||APP_VERSION,code:parseInt(p[1]||'0',10)||APP_VERSION_CODE,native:true};
       }catch(e){}
     }
-    return {name:APP_VERSION,code:APP_VERSION_CODE,native:false};
+    // 老版原生包没有 getAppVersion，但具备 fetch/saveBlob 等桥接特征，仍应按原生 App 处理
+    var nativeBridge=!!(B&&(typeof B.fetch==='function'||typeof B.saveBlob==='function'||typeof B.downloadApk==='function'));
+    return {name:APP_VERSION,code:APP_VERSION_CODE,native:nativeBridge};
   }
   function verState(msg){var el=$('#verState');if(el)el.textContent=msg;}
   // 下载地址：优先国内可达的 jsDelivr 镜像，失败再由调用方回退官方地址
   function verApkUrls(v){
-    var out=[],u=(v&&v.apkUrl)||'',m=(v&&v.apkMirror)||'';
-    if(m)out.push(m);
+    // 只使用 version.json 显式声明的固定提交镜像与官方地址；
+    // 不再拼接 @lawmanual-webview 分支动态镜像，避免 CDN 缓存旧包导致重复下载/损坏包。
+    var out=[],list=(v&&v.apkMirrors)||[],m=(v&&v.apkMirror)||'',u=(v&&v.apkUrl)||'';
+    for(var i=0;i<list.length;i++)if(list[i]&&out.indexOf(list[i])<0)out.push(list[i]);
+    if(m&&out.indexOf(m)<0)out.push(m);
     if(u&&out.indexOf(u)<0)out.push(u);
-    if(u.indexOf('https://pingan-sudong.github.io/lawbook-android/')===0){
-      var j='https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@lawmanual-webview/'+u.split('/').pop();
-      if(out.indexOf(j)<0)out.push(j);
-    }
     return out.filter(function(x){return !!x;});
   }
   function verApkUrl(v){
@@ -2886,6 +2888,17 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
       (remote.changelog?'<span class="vb-sub">'+verEsc(remote.changelog)+'</span>':'');
     b._remote=remote;
     b.classList.add('show');
+    // 该版本安装包此前已校验下载过：直接给出免下载入口，不重复下载
+    try{
+      if(local&&local.native&&lsGet('law_ver_downloaded','')===remote.versionName+'|'+(remote.apkMd5||'')){
+        var p=$('#verProg'),r=$('#verReinstall'),g=$('#verGo');
+        if(p)p.classList.add('show');
+        if(g)g.textContent='立即更新';
+        if(r)r.classList.add('show');
+        var pt=$('#verProgTxt');
+        if(pt){pt.textContent='安装包已下载并校验，可点「再次弹出安装」直接安装';pt.classList.add('show');}
+      }
+    }catch(e){}
   }
   function verHideBanner(){var b=$('#verBanner');if(b)b.classList.remove('show');verProgReset();}
   function verProgShow(pct,txt){
@@ -2904,17 +2917,19 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
   function verFmtSize(n){return n>=1048576?(n/1048576).toFixed(1)+' MB':(n/1024).toFixed(0)+' KB';}
   // 版本真相源：优先 raw（立即生效），失败回退 Pages（CDN 兜底）
   async function verFetchManifest(){
-    var v=null,local=appLocalVersion();
-    try{v=JSON.parse(await httpGetText(CDN_BASES[0]+'version.json',7000));}catch(e){}
-    var vc=v?(parseInt(v.versionCode||'0',10)||0):0;
+    var v=null,local=appLocalVersion(),vc=0;
+    // raw 为清单真相源，优先读取，规避 CDN 缓存旧清单导致旧版检测不到新版本
+    try{
+      v=JSON.parse(await httpGetText(RAW_BASE+'version.json',6000));
+      vc=v?(parseInt(v.versionCode||'0',10)||0):0;
+    }catch(e){}
     if(!v||vc<=local.code){
-      // CDN 可能缓存旧清单，回源 raw 再确认一次，避免误判「已是最新」
       try{
-        var v2=JSON.parse(await httpGetText(RAW_BASE+'version.json',6000));
-        if(v2&&(parseInt(v2.versionCode||'0',10)||0)>vc)v=v2;
+        var v1=JSON.parse(await httpGetText(CDN_BASES[0]+'version.json',7000));
+        if(v1&&(parseInt(v1.versionCode||'0',10)||0)>vc)v=v1;
       }catch(e){}
-      if(!v)v=JSON.parse(await fetchOnlineJson('version.json'));
     }
+    if(!v)v=JSON.parse(await fetchOnlineJson('version.json'));
     return v;
   }
   async function appCheckVersion(force){
@@ -2953,31 +2968,61 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
   }
   function verBind(){
     var go=$('#verGo'),later=$('#verLater'),chk=$('#verCheckBtn'),rein=$('#verReinstall');
+    var DOWN_KEY='law_ver_downloaded';
+    function curRemote(){var b=$('#verBanner');return b&&b._remote;}
+    function markDownloaded(v){
+      if(v&&v.versionName)lsSet(DOWN_KEY,v.versionName+'|'+(v.apkMd5||''));
+    }
+    function downloadedFor(v){
+      if(!v||!v.versionName)return false;
+      return lsGet(DOWN_KEY,'')===v.versionName+'|'+(v.apkMd5||'');
+    }
+    function showReinstall(msg){
+      if(go){go.disabled=false;go.textContent='立即更新';}
+      verProgShow(100,msg||'安装包已就绪，可点「再次弹出安装」');
+      if(rein)rein.classList.add('show');
+    }
+    // 原生层从系统安装确认页返回时回调：恢复「再次弹出安装」入口，绝不重置已下载状态
+    window.__lawOnInstallReturn=function(){
+      var b=$('#verBanner');
+      if(!b||!b.classList.contains('show'))return;
+      showReinstall('已返回手册；如未出现安装确认，请点「再次弹出安装」，无需重新下载');
+    };
+    document.addEventListener('visibilitychange',function(){if(!document.hidden)window.__lawOnInstallReturn();});
+    window.addEventListener('focus',function(){window.__lawOnInstallReturn();});
+
     if(rein)rein.onclick=function(){
-      if(!(window.LawBridge&&typeof window.LawBridge.reinstallApk==='function')){
-        toast('当前版本不支持免下载重装，请点「立即更新」');return;
-      }
+      var v=curRemote(),B=window.LawBridge;
       var cb='__lawReinstall_'+(Math.random().toString(36).slice(2));
       window[cb]=function(stage,pct,loaded,total,msg){
         if(stage===3){verProgShow(100,'安装完成');verHideBanner();try{delete window[cb];}catch(e){}return;}
-        if(stage===2){verProgShow(100,msg||'已弹出安装确认，请点击「安装/更新」');return;}
-        verProgShow(100,msg||'安装确认未弹出，可再点「再次弹出安装」');toast(String(msg||'安装未完成'));
+        if(stage===2){showReinstall(msg||'已弹出安装确认，请点击「安装/更新」');return;}
+        showReinstall(msg||'安装确认未弹出，可再点「再次弹出安装」');toast(String(msg||'安装未完成'));
       };
-      try{window.LawBridge.reinstallApk(cb);}catch(e){toast('无法重新弹出安装，请点「立即更新」');}
+      if(B&&typeof B.reinstallApkEx==='function'&&v&&v.apkMd5){
+        try{B.reinstallApkEx(v.apkMd5,cb);return;}catch(e){}
+      }
+      if(B&&typeof B.reinstallApk==='function'){
+        try{B.reinstallApk(cb);return;}catch(e){toast('无法重新弹出安装');return;}
+      }
+      // 老原生包：无应用内安装桥接，明确引导从系统下载目录完成安装
+      showReinstall('请在系统「下载」目录点击已下载的 lawmanual-webview.apk 完成安装');
+      toast('当前版本请从系统「下载」目录点击安装包完成更新');
     };
     if(go)go.onclick=function(){
       var b=$('#verBanner'),v=b&&b._remote;
       if(!v||!v.apkUrl)return;
-      if(window.LawBridge&&typeof window.LawBridge.downloadApk==='function'){
-        // 应用内原生下载 + 实时进度条 + 完成后直接发起应用内安装会话。
-        // 失败只切换镜像通道，不再跳转浏览器或系统下载管理器。
+      var B=window.LawBridge;
+      if(B&&(typeof B.downloadApkEx==='function'||typeof B.downloadApk==='function')){
+        // 应用内原生下载 + MD5/大小/ZIP 强校验 + 实时进度 + 安装完成后直接弹出安装会话。
+        // 同一版本有效包存在时原生直接复用，不再重复下载；失败只切换镜像通道。
         var urls=verApkUrls(v), uidx=0, vdone=false, vtimer=null;
         var vstop=function(){if(vtimer){clearTimeout(vtimer);vtimer=null;}};
         var varm=function(){vstop();vtimer=setTimeout(function(){
           if(vdone)return;
           vdone=true;vstop();go.disabled=false;go.textContent='重试更新';
           verProgReset();toast('更新通道无响应，请重试');
-        },25000);};
+        },35000);};
         var vfailAll=function(msg){
           if(vdone)return;vdone=true;vstop();go.disabled=false;go.textContent='重试更新';
           verProgReset();toast(msg||'更新包下载失败，请检查网络后重试');
@@ -2998,10 +3043,9 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
               return;
             }
             if(stage===2){
-              // 下载完成，等待系统安装确认弹窗；不再触发下载超时
-              vstop();go.disabled=true;go.textContent='安装中…';
-              verProgShow(100,msg||'下载完成，正在弹出安装确认…');
-              if(rein)rein.classList.add('show');
+              // 下载并校验通过，等待系统安装确认弹窗；不再触发下载超时
+              vstop();markDownloaded(v);
+              showReinstall(msg||'下载完成，正在弹出安装确认…');
               return;
             }
             if(stage===3){
@@ -3012,24 +3056,27 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
             // stage 0：失败
             vstop();try{delete window[cb];}catch(e){}
             var reason=String(msg||'下载失败');
-            if(/安装|未知应用/.test(reason)){
-              // 包已下载成功，仅安装被拒/权限未开：保留文件并允许免下载重试
-              go.disabled=false;go.textContent='立即更新';
-              verProgShow(100,reason);
-              if(rein)rein.classList.add('show');
-              toast(reason);return;
+            if(/安装|未知应用|已在下载中/.test(reason)){
+              // 包校验通过，仅安装被拒/权限未开/并发下载：保留文件并允许免下载重试
+              if(!/已在下载中/.test(reason))markDownloaded(v);
+              showReinstall(reason);toast(reason);return;
             }
             verProgReset();vtry();       // 当前镜像失败，自动换下一通道
           };
           varm();
           go.disabled=true;go.textContent='准备中…';
           verProgShow(2,'正在连接更新服务器…');
-          try{window.LawBridge.downloadApk(url,cb);}catch(e){vstop();vtry();}
+          try{
+            if(typeof B.downloadApkEx==='function')B.downloadApkEx(url,v.apkMd5||'',v.apkSize||0,cb);
+            else B.downloadApk(url,cb);
+          }catch(e){vstop();vtry();}
         };
         vtry();
       }else{
+        // 老原生包缺少下载桥接：保留横幅和「再次弹出安装」入口，不再直接隐藏导致状态丢失
+        markDownloaded(v);
         openExternal(verApkUrl(v));
-        verHideBanner();
+        showReinstall('已打开系统浏览器下载；完成后请从「下载」目录点击安装包，返回后可点「再次弹出安装」');
       }
     };
     if(later)later.onclick=function(){

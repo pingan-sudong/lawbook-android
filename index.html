@@ -1515,7 +1515,7 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
   const DATA_SOURCE='https://pingan-sudong.github.io/lawbook-android';
   // 说明：已不再依赖 api.github.com（国内不可达），同步摘要改走 data/sync.json 多通道
   // 版本真相源：raw 立即生效，Pages 作 CDN 兜底；与 build.gradle 同步
-  const APP_VERSION='1.0.20', APP_VERSION_CODE=21;
+  const APP_VERSION='1.0.21', APP_VERSION_CODE=22;
   const RAW_BASE='https://raw.githubusercontent.com/pingan-sudong/lawbook-android/lawmanual-webview/';
   const VER_RAW=RAW_BASE+'version.json';
   const VER_PAGES=DATA_SOURCE+'/version.json';
@@ -1819,10 +1819,13 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
     const f=await ensureFulltext(key);
     if(S.readKey!==key) return;
     if(f){
+      // 渲染前最后一道清洗：任何路径残留的网页署名/栏目噪声都不进入正文
+      var viewBlocks=cleanLawBlocks(f.blocks||[]);
+      if(viewBlocks.length!==(f.blocks||[]).length){f.blocks=viewBlocks;setAuthoritativeFT(key,f,'CLEAN');}
       var _infoHtml=$('#dvInfo')?$('#dvInfo').outerHTML:'';
       var hitKw=(S.isSearch&&S.searchMode!=='title')?S.kw:'';
       var hitL=hitKw?hitKw.toLowerCase():'';
-      $('#dvBody').innerHTML=_infoHtml+(f.blocks||[]).map(function(b){
+      $('#dvBody').innerHTML=_infoHtml+viewBlocks.map(function(b){
         var tag=b.t==='h'?'h2':'p',cls=b.t==='h'?'doc-h2':'doc-p';
         var hit=hitL&&String(b.x||'').toLowerCase().indexOf(hitL)>=0;
         if(hit)cls+=' doc-hit';
@@ -1933,6 +1936,17 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
     try{localStorage.setItem(k,JSON.stringify(v));return true;}
     catch(e){return false;}
   }
+  // 权威数据强制覆盖：新数据包/修订层无条件压过本机旧缓存，并同步刷新两级缓存
+  function setAuthoritativeFT(key,data,revTag){
+    if(!key||!data||!Array.isArray(data.blocks)||!data.blocks.length)return false;
+    var blk=cleanLawBlocks(data.blocks);
+    if(!blk.length)blk=data.blocks;
+    var obj={title:data.title||'',url:data.url||'',source:data.source||'',blocks:blk,dataRev:revTag||'',ts:Date.now()};
+    FT[key]=obj;contentIndexDirty=true;
+    try{var c=getFTCache();c[key]=obj;lsSetWarn(FT_CACHE_KEY,c);}catch(e){}
+    idbSet(key,obj);
+    return true;
+  }
   async function fetchFulltext(key){
     if(FT[key]) return FT[key];                    // 内存 / 内置全文
     var v=await idbGet(key);                       // 一级：IndexedDB
@@ -1952,6 +1966,7 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
       if(parsed){
         parsed.blocks=cleanLawBlocks(parsed.blocks||[]);
         parsed.url=url;
+        setAuthoritativeFT(key,parsed,'ONLINE');
         FT[key]=parsed;contentIndexDirty=true;
         var okIdb=await idbSet(key,parsed);
         var c=getFTCache(); c[key]=parsed;
@@ -2607,13 +2622,9 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
         }
         cpackItems.forEach(function(d){
           var a=normalizeLaw(d);if(!a||!a[0]||!a[6])return;
-          var key=a[6],blk=cleanLawBlocks(d.blocks||[]);
-          // 若设备缓存中同 key 正文含网页噪声（块数与清洗后不一致），用已清洗版本覆盖
-          var curB=FT[key]&&FT[key].blocks?cleanLawBlocks(FT[key].blocks):[];
-          var noisyB=!!(FT[key]&&FT[key].blocks&&curB.length!==FT[key].blocks.length);
-          if(!FT[key]||noisyB||(blk.length>0&&curB.length>blk.length)){
-            FT[key]={title:a[0],url:d.url||'',source:d.source||a[8],blocks:blk};contentIndexDirty=true;
-          }
+          var key=a[6];
+          // 内置权威数据包无条件覆盖本机旧缓存，不再按块数比较放行脏正文
+          setAuthoritativeFT(key,{title:a[0],url:d.url||'',source:d.source||a[8],blocks:d.blocks||[]},'EMBED/'+(cpack.revision||''));
           if(!LAWS.some(function(x){return x.key===key;}))LAWS.push({
             i:LAWS.length,n:a[0],pub:a[1],level:a[3],
             status:a[4]||'current',versions:'1',key:key,cat6:a[7],dept:a[8],
@@ -3019,7 +3030,7 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
     var local=appLocalVersion();
     var av=$('#appVer');
     if(force)verState('正在检查版本…');
-    if(av)av.textContent='版本 v'+local.name+(local.native?' · App 版':' · 网页版');
+    if(av)av.textContent='版本 v'+local.name+(local.native?' · App 版':' · 网页版')+' · 页面 v'+APP_VERSION;
     if(!local.native){
       verState('网页版无需安装升级；法规数据会自动同步。');
       if(force)toast('网页版无需安装升级，法规数据会自动同步');
@@ -3250,11 +3261,8 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
       // 修订层携带全文段落时写入全文缓存，避免只有元信息导致点击跳官网
       var ftKey=key||('REV/'+t+'/'+p);
       var revBlk=cleanLawBlocks(d.blocks||[]);
-      var curF=FT[ftKey]&&FT[ftKey].blocks?cleanLawBlocks(FT[ftKey].blocks):[];
-      var noisyF=!!(FT[ftKey]&&FT[ftKey].blocks&&curF.length!==FT[ftKey].blocks.length);
-      if(revBlk.length&&(!FT[ftKey]||noisyF||curF.length>revBlk.length)){
-        FT[ftKey]={title:a[0],url:d.url||'',source:d.source||a[8]||'',blocks:revBlk};contentIndexDirty=true;
-      }
+      // 修订层携带全文时无条件覆盖本机旧缓存
+      setAuthoritativeFT(ftKey,{title:a[0],url:d.url||'',source:d.source||a[8]||'',blocks:d.blocks||[]},'REV/'+(rev.revision||''));
       var hit=(key&&LAWS.filter(function(x){return x.key===key;})[0])||null;
       if(!hit)hit=LAWS.filter(function(x){return lawTitleKey(x.n)===t&&String(x.pub||'')===p;})[0]||null;
       if(hit){
@@ -3264,11 +3272,7 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
         if(a[1]&&hit.pub!==a[1]){hit.pub=a[1];changed++;}
         if(a[7]&&!hit.cat6)hit.cat6=a[7];
         if(a[8]&&!hit.dept)hit.dept=a[8];
-        var hitF=FT[hit.key]&&FT[hit.key].blocks?cleanLawBlocks(FT[hit.key].blocks):[];
-        var noisyH=!!(FT[hit.key]&&FT[hit.key].blocks&&hitF.length!==FT[hit.key].blocks.length);
-        if(revBlk.length&&(!FT[hit.key]||noisyH||hitF.length>revBlk.length)){
-          FT[hit.key]={title:a[0],url:d.url||'',source:d.source||a[8]||'',blocks:revBlk};contentIndexDirty=true;
-        }
+        setAuthoritativeFT(hit.key,{title:a[0],url:d.url||'',source:d.source||a[8]||'',blocks:d.blocks||[]},'REV/'+(rev.revision||''));
         if(FT[hit.key])hit.isFull=true;
         return;
       }
@@ -3320,7 +3324,7 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
       var cpack=await fetchCustomDeltaFresh(syncMeta);
       var crows=(cpack.items||[]).map(function(d){
         var a=normalizeLaw(d);if(!a||!a[6])return null;
-        if(d.blocks)FT[a[6]]={title:a[0],url:d.url||'',source:d.source||a[8],blocks:cleanLawBlocks(d.blocks)};
+        if(d.blocks)setAuthoritativeFT(a[6],{title:a[0],url:d.url||'',source:d.source||a[8],blocks:d.blocks},'SYNC/'+(syncMeta&&syncMeta.revision||''));
         return a;
       }).filter(Boolean);
       res.custom=gbMergeSilent(crows);

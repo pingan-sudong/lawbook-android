@@ -1,9 +1,9 @@
 {
-  "versionCode": 16,
-  "versionName": "1.0.15",
-  "date": "2026-12-23",
+  "versionCode": 17,
+  "versionName": "1.0.16",
+  "date": "2026-12-25",
   "apkUrl": "https://pingan-sudong.github.io/lawbook-android/lawmanual-webview.apk",
-  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@02af255/lawmanual-webview.apk",
-  "changelog": "修复部分手机下载完成后不弹安装确认：3 秒无响应自动改用系统安装确认页，并支持免重复下载的「再次弹出安装」",
+  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@lawmanual-webview/lawmanual-webview.apk",
+  "changelog": "检索重构：支持按标题/正文分别检索、正文命中片段与阅读定位；修正元典核验通道状态文案",
   "minVersionCode": 1
 }

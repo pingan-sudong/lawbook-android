@@ -55,6 +55,12 @@ button,input{font-family:inherit}
 .s-btn{border:0;background:linear-gradient(160deg,#9E2020,#8B1A1A);color:#fff;
   font-size:.9rem;font-weight:600;padding:.6rem 1.1rem;border-radius:.55rem;cursor:pointer;white-space:nowrap}
 .s-btn:active{filter:brightness(.92)}
+.search-modes{display:flex;align-items:center;gap:.4rem;padding:.45rem .15rem 0}
+.search-modes .sm{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--ink-2);
+  font-size:.78rem;padding:.28rem .75rem;border-radius:2rem;cursor:pointer}
+.search-modes .sm.active{background:var(--zhu);color:#fff;border-color:transparent;font-weight:600}
+.search-modes .sm-note{margin-left:auto;font-size:.72rem;color:var(--ink-3);white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
 
 /* ============ 视图容器 ============ */
 .views{flex:1;min-height:0;overflow:hidden;position:relative}
@@ -94,6 +100,10 @@ button,input{font-family:inherit}
   background:#fff;border-radius:50%;transform:translate(-50%,-50%)}
 .lc-tag.dl-tag{background:var(--green-soft);color:var(--green)}
 .lc-tag.dl-mini{background:var(--zhu-soft);color:var(--zhu);cursor:pointer}
+.lc-tag.hit-tag{background:var(--zhu-soft);color:var(--zhu)}
+.law-card .lc-snippet{margin-top:.5rem;padding:.45rem .6rem;background:var(--line-soft);
+  border-radius:.45rem;font-size:.8rem;line-height:1.55;color:var(--ink-2);word-break:break-all}
+.doc-hit{background:var(--zhu-soft);border-left:2px solid var(--zhu);padding-left:.5rem;border-radius:2px}
 .dl-file{display:flex;align-items:center;gap:.35rem;font-size:.76rem;color:var(--ink-3);margin-top:.5rem}
 .dl-file svg{width:1rem;height:1rem;stroke:var(--ink-3);fill:none;stroke-width:1.6;flex:0 0 auto}
 .dl-file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -342,8 +352,14 @@ body{position:relative;font-size:1rem;width:min(100%,920px);max-width:920px;marg
 <div class="searchbar">
   <div class="search-inner">
     <span class="s-icon"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg></span>
-    <input autocomplete="off" id="kw" type="text" placeholder="搜索法规名称或全文关键词，如“违约金”">
+    <input autocomplete="off" id="kw" type="text" placeholder="搜索法规名称或正文关键词，如“违约金”">
     <button class="s-btn" id="searchBtn">搜索</button>
+  </div>
+  <div class="search-modes" id="searchModes">
+    <button class="sm active" data-mode="all">全部</button>
+    <button class="sm" data-mode="title">按标题</button>
+    <button class="sm" data-mode="content">按正文</button>
+    <span class="sm-note" id="searchScopeNote"></span>
   </div>
 </div>
 
@@ -436,7 +452,7 @@ body{position:relative;font-size:1rem;width:min(100%,920px);max-width:920px;marg
           </div>
           <p id="ydSelfStatus">未填写 Key；官方源已覆盖时不会调用元典。</p>
           <p id="ydLastRun">上次自助补缺：暂无记录</p>
-          <p id="ydStatus">当前状态：等待每日同步数据…</p>
+          <p id="ydStatus">当前状态：官方源正常同步；服务端暂无元典补缺统计，仅在出现正文缺口时启用本机 Key 兜底。</p>
         </div>
         <div class="set-card">
           <h3>开源许可与致谢</h3>
@@ -1499,12 +1515,12 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
   const DATA_SOURCE='https://pingan-sudong.github.io/lawbook-android';
   // 说明：已不再依赖 api.github.com（国内不可达），同步摘要改走 data/sync.json 多通道
   // 版本真相源：raw 立即生效，Pages 作 CDN 兜底；与 build.gradle 同步
-  const APP_VERSION='1.0.15', APP_VERSION_CODE=16;
+  const APP_VERSION='1.0.16', APP_VERSION_CODE=17;
   const RAW_BASE='https://raw.githubusercontent.com/pingan-sudong/lawbook-android/lawmanual-webview/';
   const VER_RAW=RAW_BASE+'version.json';
   const VER_PAGES=DATA_SOURCE+'/version.json';
 
-  const S={view:'home',cat:'全部',kw:'',homePage:1,catePage:1,dlPage:1,resPage:1,
+  const S={view:'home',cat:'全部',kw:'',searchMode:'all',homePage:1,catePage:1,dlPage:1,resPage:1,
            isSearch:false,fontSize:1,lineHeight:1,theme:'light',readKey:null};
 
   function $(s,r){return (r||document).querySelector(s);}
@@ -1549,10 +1565,72 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
       return pb.localeCompare(pa);
     });
   }
-  function searchLaws(kw){
+  // ---------- 正文（全文）检索索引 ----------
+  // 索引覆盖已内置与已缓存到本地的全文；未缓存法规的正文无法离线检索，
+  // 打开该法规后全文自动入缓存，随后即参与正文检索。
+  const CONTENT_INDEX={keys:{},docs:{},count:0};
+  var contentIndexDirty=true;
+  function ftText(f){
+    if(!f||!Array.isArray(f.blocks))return '';
+    return f.blocks.map(b=>String(b&&b.x||'')).join('\n');
+  }
+  function syncContentIndex(){
+    const fk=Object.keys(FT);
+    if(!contentIndexDirty&&fk.length===CONTENT_INDEX.count)return CONTENT_INDEX;
+    CONTENT_INDEX.keys={};CONTENT_INDEX.docs={};CONTENT_INDEX.count=fk.length;
+    fk.forEach(k=>{
+      const txt=ftText(FT[k]);
+      CONTENT_INDEX.keys[k]=txt.toLowerCase();
+      CONTENT_INDEX.docs[k]=txt;
+    });
+    contentIndexDirty=false;
+    return CONTENT_INDEX;
+  }
+  function snippetOf(text,lower,q,win){
+    const idx=lower.indexOf(q);
+    if(idx<0)return '';
+    const w=win||54;
+    let a=Math.max(0,idx-w),b=Math.min(text.length,idx+q.length+w);
+    if(a>0){const sp=text.indexOf('\n',a);if(sp>0&&sp<idx)a=sp+1;}
+    if(b<text.length){const sp=text.indexOf('\n',b);if(sp>0&&sp<b+30)b=sp;}
+    return (a>0?'…':'')+text.slice(a,b).replace(/\s+/g,' ')+(b<text.length?'…':'');
+  }
+  // mode: 'title' 仅标题/机构/标识 | 'content' 仅正文 | 'all' 标题+正文（标题命中优先）
+  function searchLaws(kw,mode){
     const q=(kw||'').trim().toLowerCase();
-    if(!q) return sortedLaws();
-    return sortedLaws().filter(d=>d.n.toLowerCase().indexOf(q)>=0||d.key.toLowerCase().indexOf(q)>=0||orgOf(d).toLowerCase().indexOf(q)>=0);
+    if(!q)return sortedLaws();
+    const m=mode||S.searchMode||'all';
+    const base=sortedLaws(),byKey={};
+    base.forEach(d=>{byKey[d.key]=d;});
+    const titleHits=[],contentHits=[];
+    if(m==='title'||m==='all'){
+      base.forEach(d=>{
+        if(d.n.toLowerCase().indexOf(q)>=0||d.key.toLowerCase().indexOf(q)>=0||orgOf(d).toLowerCase().indexOf(q)>=0)
+          titleHits.push(Object.assign({},d,{_hit:'title',_snippet:''}));
+      });
+    }
+    if(m==='content'||m==='all'){
+      const idx=syncContentIndex();
+      Object.keys(idx.keys).forEach(k=>{
+        const low=idx.keys[k];
+        if(low.indexOf(q)<0)return;
+        const d=byKey[k]||LAWS.find(x=>x.key===k);
+        if(!d)return;
+        contentHits.push(Object.assign({},d,{_hit:'content',_snippet:snippetOf(idx.docs[k],low,q)}));
+      });
+      contentHits.sort((a,b)=>(b.pub||'').localeCompare(a.pub||''));
+    }
+    if(m==='content')return contentHits;
+    if(m==='title')return titleHits;
+    const tByKey={};titleHits.forEach(d=>{tByKey[d.key]=d;});
+    contentHits.forEach(c=>{
+      const t=tByKey[c.key];
+      if(t){t._hit='both';t._snippet=t._snippet||c._snippet;}
+      else{tByKey[c.key]=c;titleHits.push(c);}
+    });
+    const rank={both:0,title:1,content:2};
+    titleHits.sort((a,b)=>(rank[a._hit]||2)-(rank[b._hit]||2));
+    return titleHits;
   }
 
   // ---------- 顶部统计 ----------
@@ -1572,14 +1650,16 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
     const st=d.isDelta?'<span class="lc-tag" style="background:var(--zhu);color:#fff">最新</span>':((d.status==='current')?'<span class="lc-tag ok">现行有效</span>':(d.status&&d.status!=='current'?('<span class="lc-tag">'+esc(statusText[d.status]||d.status)+'</span>'):''));
     const title=highlight(d.n,kw);
     const org=esc(orgOf(d));
+    const hitTag=(d._hit==='content'||d._hit==='both')?'<span class="lc-tag hit-tag">正文命中</span>':'';
+    const snHtml=d._snippet?'<div class="lc-snippet">'+highlight(d._snippet,kw)+'</div>':'';
     let fileHtml='';
     if(dl) fileHtml='<div class="dl-file"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6"/></svg><span>'+esc(dl.file||'')+'</span></div>';
     return '<div class="law-card" data-key="'+esc(d.key)+'">'+
       '<div class="lc-main" data-read="'+esc(d.key)+'">'+
         '<div class="lc-title">'+title+'</div>'+
-        '<div class="lc-tags"><span class="lc-tag">'+esc(d.level||'法律')+'</span>'+st+(withRadio?'':(dl?'<span class="lc-tag dl-tag">已下载</span>':'<span class="lc-tag dl-mini" data-radio="'+esc(d.key)+'">点击下载</span>'))+'<span class="lc-org">'+org+'</span></div>'+
+        '<div class="lc-tags"><span class="lc-tag">'+esc(d.level||'法律')+'</span>'+st+hitTag+(withRadio?'':(dl?'<span class="lc-tag dl-tag">已下载</span>':'<span class="lc-tag dl-mini" data-radio="'+esc(d.key)+'">点击下载</span>'))+'<span class="lc-org">'+org+'</span></div>'+
         '<div class="lc-meta">公布：'+esc(d.pub||'—')+'　施行：'+esc(d.from||'—')+'</div>'+
-        fileHtml+
+        snHtml+fileHtml+
       '</div>'+
       (withRadio?'<div class="lc-radio'+(dl?' on':'')+'" data-radio="'+esc(d.key)+'" title="'+(dl?'已下载，点击管理':'点击下载')+'"></div>':'')+
     '</div>';
@@ -1612,8 +1692,18 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
 
   // ---------- 各页渲染 ----------
   function renderHome(){
-    const list=S.isSearch?searchLaws(S.kw):sortedLaws();
-    $('#homeTip').textContent=S.isSearch?('找到 '+list.length.toLocaleString()+' 部法规'):('共 '+LAWS.length.toLocaleString()+' 部法规 · 按公布日期排序');
+    const list=S.isSearch?searchLaws(S.kw,S.searchMode):sortedLaws();
+    const idx=syncContentIndex();
+    const scope=$('#searchScopeNote');
+    if(scope)scope.textContent='正文库已收录 '+idx.count.toLocaleString()+' 部 · 打开法规可缓存正文';
+    if(S.isSearch){
+      const nTitle=S.searchMode==='content'?0:list.filter(d=>d._hit==='title'||d._hit==='both').length;
+      const nContent=S.searchMode==='title'?0:list.filter(d=>d._hit==='content'||d._hit==='both').length;
+      const modeName={all:'全部',title:'按标题',content:'按正文'}[S.searchMode]||'全部';
+      $('#homeTip').textContent='找到 '+list.length.toLocaleString()+' 部法规（'+modeName+'：标题 '+nTitle+' · 正文 '+nContent+'）';
+    }else{
+      $('#homeTip').textContent='共 '+LAWS.length.toLocaleString()+' 部法规 · 按公布日期排序';
+    }
     $('#feed-home').innerHTML=listHtml(list,S.isSearch?S.kw:'',S.isSearch?S.resPage:S.homePage);
     bindPager($('#feed-home'),S.isSearch?'resPage':'homePage',()=>list);
   }
@@ -1730,8 +1820,17 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
     if(S.readKey!==key) return;
     if(f){
       var _infoHtml=$('#dvInfo')?$('#dvInfo').outerHTML:'';
-      $('#dvBody').innerHTML=_infoHtml+(f.blocks||[]).map(b=>b.t==='h'?('<h2 class="doc-h2">'+esc(b.x)+'</h2>'):('<p class="doc-p">'+esc(b.x)+'</p>')).join('')+
+      var hitKw=(S.isSearch&&S.searchMode!=='title')?S.kw:'';
+      var hitL=hitKw?hitKw.toLowerCase():'';
+      $('#dvBody').innerHTML=_infoHtml+(f.blocks||[]).map(function(b){
+        var tag=b.t==='h'?'h2':'p',cls=b.t==='h'?'doc-h2':'doc-p';
+        var hit=hitL&&String(b.x||'').toLowerCase().indexOf(hitL)>=0;
+        if(hit)cls+=' doc-hit';
+        return '<'+tag+' class="'+cls+'">'+(hit?highlight(b.x,hitKw):esc(b.x))+'</'+tag+'>';
+      }).join('')+
         '<div class="dv-src">数据来源：'+esc(d.sourceName||'中国法律快查手册（lawrefbook.github.io）')+'<br>原文链接：<a href="'+esc(f.url||urlOf(key))+'" target="_blank">'+esc(f.url||urlOf(key))+'</a>'+(f.pdfUrl?'<br>官方 PDF 原件：<a href="'+esc(f.pdfUrl)+'" target="_blank">'+esc(f.pdfUrl)+'</a>':'')+'</div>';
+      var firstHit=$('.doc-hit',$('#dvBody'));
+      if(firstHit&&firstHit.scrollIntoView)firstHit.scrollIntoView({block:'center'});
     }else{
       const u=urlOf(key);
       const isLawref=!d.officialUrl&&!d.isDelta&&(!d.sourceName||/中国法律快查手册|lawrefbook/.test(d.sourceName));
@@ -1807,10 +1906,10 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
   async function fetchFulltext(key){
     if(FT[key]) return FT[key];                    // 内存 / 内置全文
     var v=await idbGet(key);                       // 一级：IndexedDB
-    if(v){FT[key]=v;return v;}
+    if(v){FT[key]=v;contentIndexDirty=true;return v;}
     const cache=getFTCache();
     if(cache[key]){                                // 二级：localStorage
-      FT[key]=cache[key]; idbSet(key,cache[key]); return FT[key];
+      FT[key]=cache[key];contentIndexDirty=true;idbSet(key,cache[key]); return FT[key];
     }
     const d=LAWS.find(x=>x.key===key);
     if(!d) return null;
@@ -1821,7 +1920,7 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
       const parsed=parseLawHtml(html);
       if(parsed){
         parsed.url=url;
-        FT[key]=parsed;
+        FT[key]=parsed;contentIndexDirty=true;
         var okIdb=await idbSet(key,parsed);
         var c=getFTCache(); c[key]=parsed;
         var okLs=lsSetWarn(FT_CACHE_KEY,c);
@@ -1833,6 +1932,28 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
     return null;
   }
   async function ensureFulltext(key){return await fetchFulltext(key);}
+  // 启动时把本机已缓存的全文并入内存 FT，使正文检索能覆盖离线读过的法规
+  async function hydrateContentCache(){
+    var added=0;
+    try{
+      var c=getFTCache();
+      Object.keys(c||{}).forEach(function(k){
+        if(!FT[k]&&c[k]&&Array.isArray(c[k].blocks)){FT[k]=c[k];added++;}
+      });
+    }catch(e){}
+    try{
+      var db=await idbOpen();
+      await new Promise(function(res,rej){
+        var tx=db.transaction(IDB_STORE,'readonly'),r=tx.objectStore(IDB_STORE).getAll();
+        r.onsuccess=function(){(r.result||[]).forEach(function(o){
+          if(o&&o.key&&o.data&&Array.isArray(o.data.blocks)&&!FT[o.key]){FT[o.key]=o.data;added++;}
+        });res();};
+        r.onerror=function(){rej(r.error);};
+      });
+      try{db.close();}catch(e){}
+    }catch(e){}
+    if(added){contentIndexDirty=true;if(S.isSearch)renderHome();}
+  }
 
   // ---------- 网络 ----------
   async function httpGetText(url,timeoutMs){
@@ -2162,6 +2283,14 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
     // 搜索
     $('#searchBtn').onclick=doSearch;
     $('#kw').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch();});
+    function syncModeBtns(){
+      $$('#searchModes .sm').forEach(b=>b.classList.toggle('active',b.dataset.mode===S.searchMode));
+    }
+    $$('#searchModes .sm').forEach(b=>b.onclick=()=>{
+      S.searchMode=b.dataset.mode;S.resPage=1;syncModeBtns();
+      if(S.isSearch)renderHome();
+      else $('#kw').focus();
+    });
     function doSearch(){
       const kw=$('#kw').value.trim();
       if(!kw){S.isSearch=false;S.kw='';switchView('home');return;}
@@ -2217,6 +2346,7 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
       else if($('#sheet').classList.contains('show')){closeSheet();history.pushState(null,'' ,'');}
     });
     history.pushState(null,'','');
+    hydrateContentCache();
   }
 
   // ---------- 全局暴露（供导出模块） ----------
@@ -2401,11 +2531,13 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
           ydEl.textContent='服务端状态：最近 '+ys.date+'（候选 '+ys.candidates+' 部，需补缺 '+ys.filtered+' 部，本次补入 '+ys.added+' 部'+(ys.skippedReason?'；'+ys.skippedReason:'')+'）· 累计并入 '+ydN+' 部。'+(gapTxt?' | '+gapTxt:'');
         }else if(ydEl&&(ydN||gi)){
           ydEl.textContent='当前状态：'+(gapTxt||('已并入元典核验法规 '+ydN+' 部。'));
+        }else if(ydEl){
+          ydEl.textContent='当前状态：官方源正常同步；服务端暂无元典补缺统计，仅在出现正文缺口时启用本机 Key 兜底。';
         }
         cpackItems.forEach(function(d){
           var a=normalizeLaw(d);if(!a||!a[0]||!a[6])return;
           var key=a[6];
-          if(!FT[key])FT[key]={title:a[0],url:d.url||'',source:d.source||a[8],blocks:d.blocks||[]};
+          if(!FT[key]){FT[key]={title:a[0],url:d.url||'',source:d.source||a[8],blocks:d.blocks||[]};contentIndexDirty=true;}
           if(!LAWS.some(function(x){return x.key===key;}))LAWS.push({
             i:LAWS.length,n:a[0],pub:a[1],level:a[3],
             status:a[4]||'current',versions:'1',key:key,cat6:a[7],dept:a[8],
@@ -2420,7 +2552,7 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
     docs.forEach(d=>{
       var a=normalizeLaw(d);if(!a||!a[0]||!a[6])return;
       var key=a[6];
-      if(!FT[key])FT[key]={title:a[0],url:d.url||'',source:d.source||'自定义数据源',blocks:d.blocks||[]};
+      if(!FT[key]){FT[key]={title:a[0],url:d.url||'',source:d.source||'自定义数据源',blocks:d.blocks||[]};contentIndexDirty=true;}
       if(!LAWS.some(x=>x.key===key))LAWS.push({
         i:LAWS.length,n:a[0],pub:a[1],level:a[3],
         status:a[4]||'current',versions:'1',key:key,cat6:a[7],dept:a[8],
@@ -2988,7 +3120,7 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
       // 修订层携带全文段落时写入全文缓存，避免只有元信息导致点击跳官网
       var ftKey=key||('REV/'+t+'/'+p);
       if(d.blocks&&d.blocks.length&&!FT[ftKey]){
-        FT[ftKey]={title:a[0],url:d.url||'',source:d.source||a[8]||'',blocks:d.blocks};
+        FT[ftKey]={title:a[0],url:d.url||'',source:d.source||a[8]||'',blocks:d.blocks};contentIndexDirty=true;
       }
       var hit=(key&&LAWS.filter(function(x){return x.key===key;})[0])||null;
       if(!hit)hit=LAWS.filter(function(x){return lawTitleKey(x.n)===t&&String(x.pub||'')===p;})[0]||null;
@@ -3000,7 +3132,7 @@ window.APP_FLK_DELTA={"generated": "2026-12-22", "source": "https://flk.npc.gov.
         if(a[7]&&!hit.cat6)hit.cat6=a[7];
         if(a[8]&&!hit.dept)hit.dept=a[8];
         if(d.blocks&&d.blocks.length&&!FT[hit.key]){
-          FT[hit.key]={title:a[0],url:d.url||'',source:d.source||a[8]||'',blocks:d.blocks};
+          FT[hit.key]={title:a[0],url:d.url||'',source:d.source||a[8]||'',blocks:d.blocks};contentIndexDirty=true;
         }
         if(FT[hit.key])hit.isFull=true;
         return;

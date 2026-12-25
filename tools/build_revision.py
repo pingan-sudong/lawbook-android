@@ -142,7 +142,15 @@ def build():
     body['today'] = datetime.date.today().isoformat()
     raw = json.dumps(body, ensure_ascii=False, sort_keys=True)
     digest = hashlib.md5(raw.encode('utf-8')).hexdigest()[:10]
-    body['revision'] = '%s-%s' % (body['today'], digest)
+    # 数据包更新机制：revision 必须按字典序严格递增，旧版 App 用字符串比较选最新包。
+    # 旧格式如 2026-12-25-92-fulltext，字母 Z 的 ASCII 大于任何数字，保证新包永远胜出。
+    seq_path = os.path.join(WEB, 'revision-seq.json')
+    seq = _load(seq_path, {'seq': 99}) or {'seq': 99}
+    n = int(seq.get('seq', 99)) + 1
+    io.open(seq_path, 'w', encoding='utf-8').write(
+        json.dumps({'seq': n, 'note': '单调递增序号，供旧版按 revision 字典序判定最新数据包'},
+                   ensure_ascii=False, indent=2) + '\n')
+    body['revision'] = '%s-Z%04d-%s' % (body['today'], n, digest)
     out = json.dumps(body, ensure_ascii=False, indent=2) + '\n'
     for p in (OUT_WEB, OUT_ROOT):
         os.makedirs(os.path.dirname(p), exist_ok=True)

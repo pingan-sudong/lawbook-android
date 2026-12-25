@@ -344,7 +344,12 @@ def main():
             custom_hash = hashlib.md5(_cbytes).hexdigest()[:10]
             _cpack = json.loads(_cbytes.decode('utf-8'))
             _citems = _cpack.get('items', []) or []
-            custom_latest = max(_citems, key=lambda x: x.get('date') or '').get('title', '') if _citems else ''
+            # 数据包指纹：优先取带元典核验标记的条目（旧版内嵌包没有），
+            # 使旧版 fetchCustomDeltaFresh 的单一标题校验能挡住旧缓存包、放行新包
+            _verified = [x for x in _citems if x.get('yuandianVerified')]
+            custom_latest = (
+                _verified[0] if _verified else max(_citems, key=lambda x: x.get('date') or '')
+            ).get('title', '') if _citems else ''
             custom_count = len(_citems)
         except Exception:
             custom_hash, custom_latest, custom_count = '', '', 0

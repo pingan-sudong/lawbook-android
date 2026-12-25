@@ -3,10 +3,10 @@
   "versionName": "1.0.26",
   "date": "2026-12-25",
   "apkUrl": "https://pingan-sudong.github.io/lawbook-android/lawmanual-webview.apk",
-  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@7e043b1/lawmanual-webview.apk",
+  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@f1c12be426cb7daadb8ce0e67d0bb9a220138e09/lawmanual-webview.apk",
   "apkMirrors": [
-    "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@7e043b1/lawmanual-webview.apk",
-    "https://gcore.jsdelivr.net/gh/pingan-sudong/lawbook-android@7e043b1/lawmanual-webview.apk"
+    "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@f1c12be426cb7daadb8ce0e67d0bb9a220138e09/lawmanual-webview.apk",
+    "https://gcore.jsdelivr.net/gh/pingan-sudong/lawbook-android@f1c12be426cb7daadb8ce0e67d0bb9a220138e09/lawmanual-webview.apk"
   ],
   "apkMd5": "95b8c8db8095f67e40002a37def306e1",
   "apkSize": 2119484,

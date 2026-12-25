@@ -1,15 +1,15 @@
 {
-  "versionCode": 21,
-  "versionName": "1.0.20",
+  "versionCode": 22,
+  "versionName": "1.0.21",
   "date": "2026-12-25",
   "apkUrl": "https://pingan-sudong.github.io/lawbook-android/lawmanual-webview.apk",
-  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@d2bf9643dd33b220dc01c4aa5b2cbf409d8e7aae/lawmanual-webview.apk",
+  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@4d36c5071b611a21d7a9bbc417bc99dd321c8f71/lawmanual-webview.apk",
   "apkMirrors": [
-    "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@d2bf9643dd33b220dc01c4aa5b2cbf409d8e7aae/lawmanual-webview.apk",
-    "https://gcore.jsdelivr.net/gh/pingan-sudong/lawbook-android@d2bf9643dd33b220dc01c4aa5b2cbf409d8e7aae/lawmanual-webview.apk"
+    "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@4d36c5071b611a21d7a9bbc417bc99dd321c8f71/lawmanual-webview.apk",
+    "https://gcore.jsdelivr.net/gh/pingan-sudong/lawbook-android@4d36c5071b611a21d7a9bbc417bc99dd321c8f71/lawmanual-webview.apk"
   ],
-  "apkMd5": "ca67ec922be58b37b91bf386a8dd70ee",
-  "apkSize": 6996239,
-  "changelog": "修复同步通道被 jsDelivr/gcore 分支别名旧缓存带偏：真相源优先 + sync/revision 同通道自洽校验 + 增量包三重校验；元典核验南极法正文持续生效",
+  "apkMd5": "e70056dd4cf0befb50b71f8f7773b1e3",
+  "apkSize": 6996591,
+  "changelog": "改按数据版本强制覆盖：内置数据包/修订层/在线同步无条件压过本机旧缓存并同步刷新两级缓存，新数据不再被旧缓存挡住；渲染前终检清洗；关于页显示页面版本",
   "minVersionCode": 1
 }

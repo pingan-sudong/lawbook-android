@@ -1523,7 +1523,7 @@ window.__GBFONT_B64='';
   const DATA_SOURCE=IN_APP?'https://app.lawmanual.local':'https://pingan-sudong.github.io/lawbook-android';
   // 说明：已不再依赖 api.github.com（国内不可达），同步摘要改走 data/sync.json 多通道
   // 版本真相源：raw 立即生效，Pages 作 CDN 兜底；与 build.gradle 同步
-  const APP_VERSION='1.0.30', APP_VERSION_CODE=31;
+  const APP_VERSION='1.0.31', APP_VERSION_CODE=32;
   const RAW_BASE='https://raw.githubusercontent.com/pingan-sudong/lawbook-android/lawmanual-webview/';
   const VER_RAW=RAW_BASE+'version.json';
   const VER_PAGES=DATA_SOURCE+'/version.json';
@@ -1921,6 +1921,7 @@ window.__GBFONT_B64='';
   }
   async function openDoc(key){
     const d=LAWS.find(x=>x.key===key); if(!d)return;
+    var wantY=RESUME_Y||0; RESUME_Y=0;
     markLawRead('newlaw_'+key,key);
     S.readKey=key;
     $('#dvTitle').textContent=d.n;
@@ -1946,6 +1947,8 @@ window.__GBFONT_B64='';
         '<div class="dv-src">数据来源：'+esc(d.sourceName||'中国法律快查手册（lawrefbook.github.io）')+'<br>原文链接：<a href="'+esc(f.url||urlOf(key))+'" target="_blank">'+esc(f.url||urlOf(key))+'</a>'+(f.pdfUrl?'<br>官方 PDF 原件：<a href="'+esc(f.pdfUrl)+'" target="_blank">'+esc(f.pdfUrl)+'</a>':'')+'</div>';
       var firstHit=$('.doc-hit',$('#dvBody'));
       if(firstHit&&firstHit.scrollIntoView)firstHit.scrollIntoView({block:'center'});
+      if(wantY>0){var _sc=$('#dvBody');if(_sc)_sc.scrollTop=wantY;}
+      saveLastRead(key,wantY||($('#dvBody')?$('#dvBody').scrollTop:0));
     }else{
       const u=urlOf(key);
       const isLawref=!d.officialUrl&&!d.isDelta&&(!d.sourceName||/中国法律快查手册|lawrefbook/.test(d.sourceName));
@@ -1956,7 +1959,33 @@ window.__GBFONT_B64='';
       var rb=$('#dvRetry');if(rb)rb.onclick=function(){openDoc(key);};
     }
   }
-  function closeDoc(){$('#docview').style.display='none';S.readKey=null;}
+  function closeDoc(){
+    if(S.readKey){var _sc=$('#dvBody');saveLastRead(S.readKey,_sc?_sc.scrollTop:0);}
+    $('#docview').style.display='none';S.readKey=null;
+  }
+
+  // 启动状态恢复（Apple HIG：重新启动后回到离开的位置，但不打断首页主任务）
+  var RESUME_Y=0;
+  const LAST_READ_KEY='law_last_read';
+  function saveLastRead(key,y){
+    if(!IN_APP)return;
+    try{lsSet(LAST_READ_KEY,JSON.stringify({k:key,y:Math.round(y||0),t:Date.now()}));}catch(e){}
+  }
+  function renderResumeBar(){
+    if(!IN_APP)return;
+    var raw=lsGet(LAST_READ_KEY,'');if(!raw)return;
+    var o;try{o=JSON.parse(raw);}catch(e){return;}
+    if(!o||!o.k||Date.now()-(o.t||0)>7*86400000)return;
+    var d=LAWS.find(x=>x.key===o.k);if(!d)return;
+    var tip=$('#homeTip');if(!tip||$('#resumeBar'))return;
+    var bar=document.createElement('div');
+    bar.id='resumeBar';
+    bar.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.55rem .8rem;margin:0 0 .5rem;border:1px solid var(--line);border-radius:.55rem;background:var(--card);font-size:.82rem';
+    bar.innerHTML='<span style="color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">继续阅读《'+esc(d.n)+'》</span>'+
+      '<button type="button" style="flex:none;border:0;background:var(--zhu);color:#fff;padding:.3rem .7rem;border-radius:.4rem;font-size:.78rem">打开</button>';
+    bar.querySelector('button').onclick=function(){RESUME_Y=o.y||0;openDoc(o.k);};
+    tip.parentNode.insertBefore(bar,tip);
+  }
 
   // ---------- 在线全文拉取（优先本地 → 在线版数据源 → 缓存） ----------
   const FT_CACHE_KEY='law_ft_online';
@@ -3747,7 +3776,7 @@ window.__GBFONT_B64='';
     S.fontSize=lsGet('law_fs',1);S.lineHeight=lsGet('law_lh',1);S.theme=lsGet('law_theme','light');
     var ok=await bootShell();
     applyRevisionCache();
-    applyPrefs();csRender();initStats();bind();verBind();switchView('home');gbInitNotices();ydInit();
+    applyPrefs();csRender();initStats();bind();verBind();switchView('home');renderResumeBar();gbInitNotices();ydInit();
     bindAutoSync();
     setTimeout(function(){ydMaybeAutoFill(window.__GAP_INFO);},1200);
     setTimeout(function(){autoSync(false,'start');},600);

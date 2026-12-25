@@ -3641,7 +3641,13 @@ window.__GBFONT_B64='';
     }
     var manifest=null;
     try{manifest=JSON.parse(await fetchOnlineJson('data/packages.json',4000));}catch(e){}
-    var need=SHELL_CORE.filter(function(rel){return !(cached&&cached[rel]);});
+    // 主动失效：按后端清单逐包校验字节数，包内容变化即重下覆盖，防止旧缓存钉住脏正文
+    function packBytes(o){try{return new Blob([JSON.stringify(o)]).size;}catch(e){return 0;}}
+    var need=SHELL_CORE.filter(function(rel){
+      if(!cached||!cached[rel])return true;
+      var m=manifest&&manifest.packages&&manifest.packages[rel];
+      return !!(m&&m.size&&packBytes(cached[rel])!==m.size);
+    });
     if(need.length){
       if(hint)hint.textContent='正在从后端下载法规数据包（'+need.length+' 个）…';
       var packs=Object.assign({},cached||{});

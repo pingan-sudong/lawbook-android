@@ -8,8 +8,8 @@
     "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@23bb656/lawmanual-webview.apk",
     "https://gcore.jsdelivr.net/gh/pingan-sudong/lawbook-android@23bb656/lawmanual-webview.apk"
   ],
-  "apkMd5": "c60dba3cef51e579563f38fd67c9ee63",
-  "apkSize": 2118798,
+  "apkMd5": "1b14e295a554189fb89e45f3e441f0d0",
+  "apkSize": 2118909,
   "changelog": "修复正文不可读：补齐官网链接表 data/url-map.json 后台预热与按需加载，3 万余部法规在线全文重建恢复正常；移除卡片误触下载热区，点卡片即开正文；清除南极法 NPC/4 旧版 195 块脏正文，统一为元典核验 139 块干净版",
   "minVersionCode": 1
 }

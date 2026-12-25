@@ -343,11 +343,12 @@ body{position:relative;font-size:1rem;width:min(100%,920px);max-width:920px;marg
 <div class="sync-bar" id="syncBar"></div>
 <header class="hdr">
   <div class="brand">
-    <h1>中国法律手册</h1>
-    <p>收录 <span id="statTotal">—</span> 部 · 更新至 <span id="statDate">—</span><span class="sync-ind" id="syncInd"></span></p>
+    <h1 data-i18n="appTitle">中国法律手册</h1>
+    <p><span data-i18n="statPrefix">收录</span> <span id="statTotal">—</span> <span data-i18n="statUnit">部</span> · <span data-i18n="statDate">更新至</span> <span id="statDate">—</span><span class="sync-ind" id="syncInd"></span></p>
   </div>
   <button class="notice-btn" id="noticeBtn" aria-label="新法通知"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="badge" id="noticeBadge"></span></button>
-  <button class="set-btn">设置</button>
+  <button class="set-btn" id="langBtn" aria-label="Language">中 / EN</button>
+  <button class="set-btn" data-i18n="settings">设置</button>
   <div class="notify-pop" id="notifyPop"><div class="notify-card" id="notifyCard"><button class="nx" id="ncClose" aria-label="关闭">×</button><div class="nchead"><span class="ni">新</span><b id="ncHead">新法通知</b></div><div class="nt"><p id="ncText"></p><div class="nc-latest" id="ncLatest"></div></div><div class="nact"><button class="ok" id="ncDismiss">知道了</button><button class="go" id="ncGo">查看新法</button></div></div></div>
 </header>
 
@@ -357,12 +358,12 @@ body{position:relative;font-size:1rem;width:min(100%,920px);max-width:920px;marg
     <span class="s-icon"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg></span>
     <input autocomplete="off" id="kw" type="text" placeholder="即时查找：违约金  标题:条例  !失效  2026  （空格且 | 或 ! 排除 * 通配）">
     <button class="s-clear" id="kwClear" type="button" title="清空">×</button>
-    <button class="s-btn" id="searchBtn">搜索</button>
+    <button class="s-btn" id="searchBtn" data-i18n="searchBtn">搜索</button>
   </div>
   <div class="search-modes" id="searchModes">
-    <button class="sm active" data-mode="all">全部</button>
-    <button class="sm" data-mode="title">按标题</button>
-    <button class="sm" data-mode="content">按正文</button>
+    <button class="sm active" data-mode="all" data-i18n="modeAll">全部</button>
+    <button class="sm" data-mode="title" data-i18n="modeTitle">按标题</button>
+    <button class="sm" data-mode="content" data-i18n="modeContent">按正文</button>
     <span class="sm-note" id="searchScopeNote"></span>
   </div>
 </div>
@@ -1523,7 +1524,60 @@ window.__GBFONT_B64='';
   const DATA_SOURCE=IN_APP?'https://app.lawmanual.local':'https://pingan-sudong.github.io/lawbook-android';
   // 说明：已不再依赖 api.github.com（国内不可达），同步摘要改走 data/sync.json 多通道
   // 版本真相源：raw 立即生效，Pages 作 CDN 兜底；与 build.gradle 同步
-  const APP_VERSION='1.0.31', APP_VERSION_CODE=32;
+  const APP_VERSION='1.0.32', APP_VERSION_CODE=33;
+  // ---------- 中英文界面切换（法规正文保留中文原文，不机器翻译） ----------
+  const I18N={
+    zh:{appTitle:'中国法律手册',statPrefix:'收录',statUnit:'部',statDate:'更新至',settings:'设置',
+      searchBtn:'搜索',modeAll:'全部',modeTitle:'按标题',modeContent:'按正文',
+      searchPlaceholder:'即时查找：违约金  标题:条例  !失效  2026  （空格且 | 或 ! 排除 * 通配）',
+      notice:'新法通知',newest:'最新',inForce:'现行有效',pending:'尚未生效',modified:'已修改',
+      revised:'已修订',repealed:'已废止',abolished:'已废止',expired:'已失效',invalid:'已失效',unknown:'—',
+      contentHit:'正文命中',resume:'继续阅读',open:'打开',back:'‹ 返回',
+      noticeCards:'仅显示当天或昨天新公布的法规',
+      cats:['全部','宪法','法律','行政法规','司法解释','部门规章','地方性法规','司法案例'],
+      originalNote:'原文为中文（法律原文不翻译）'},
+    en:{appTitle:'China Law Handbook',statPrefix:'Laws',statUnit:'titles',statDate:'Updated',settings:'Settings',
+      searchBtn:'Search',modeAll:'All',modeTitle:'Title',modeContent:'Content',
+      searchPlaceholder:'Instant search: breach  title:regulation  !repealed  2026  (space=AND | =OR ! =exclude * =wildcard)',
+      notice:'New Laws',newest:'New',inForce:'In force',pending:'Pending',modified:'Modified',
+      revised:'Revised',repealed:'Repealed',abolished:'Repealed',expired:'Expired',invalid:'Invalid',unknown:'—',
+      contentHit:'Content hit',resume:'Continue reading',open:'Open',back:'‹ Back',
+      noticeCards:'Only laws published today or yesterday',
+      cats:['All','Constitution','Laws','Admin. Regs','Judicial Interp.','Dept. Rules','Local Regs','Cases'],
+      originalNote:'Original text in Chinese (legal texts are not translated)'}
+  };
+  let LANG='zh';
+  function t(k){var d=I18N[LANG]||I18N.zh;return (k in d)?d[k]:(I18N.zh[k]||k);}
+  function initLang(){
+    var native='';try{if(window.LawBridge&&typeof window.LawBridge.getPref==='function')native=String(window.LawBridge.getPref('law_lang')||'');}catch(e){}
+    var v=native||lsGet('law_lang','')||(/^zh/i.test(navigator.language||'zh')?'zh':'en');
+    LANG=(v==='en'?'en':'zh');
+    applyI18n();
+  }
+  function setLang(lang,notifyNative){
+    LANG=(lang==='en'?'en':'zh');
+    lsSet('law_lang',LANG);
+    if(notifyNative!==false){try{if(window.LawBridge&&typeof window.LawBridge.setAppLocale==='function')window.LawBridge.setAppLocale(LANG);}catch(e){}}
+    applyI18n();
+    try{csRender();renderCurrent();}catch(e){}
+  }
+  window.__lawSetLocale=function(l){setLang(l,false);};
+  function applyI18n(){
+    document.documentElement.lang=(LANG==='zh'?'zh-CN':'en');
+    var d=I18N[LANG]||I18N.zh;
+    $$('[data-i18n]').forEach(function(el){var k=el.getAttribute('data-i18n');if(k in d)el.textContent=d[k];});
+    var kw=$('#kw');if(kw)kw.placeholder=t('searchPlaceholder');
+    var lb=$('#langBtn');if(lb)lb.textContent=(LANG==='zh'?'中 / EN':'EN / 中文');
+    statusText.current=t('inForce');statusText.pending=t('pending');statusText.modified=t('modified');
+    statusText.revised=t('revised');statusText.repealed=t('repealed');statusText.abolished=t('abolished');
+    statusText.expired=t('expired');statusText.invalid=t('invalid');statusText.unknown=t('unknown');
+    statusText['有效']=t('inForce');statusText['现行']=t('inForce');statusText['已废止']=t('repealed');
+    statusText['尚未生效']=t('pending');statusText['已修改']=t('modified');statusText['已失效']=t('expired');
+    statusText['7']=t('unknown');
+    CATS.splice(0,CATS.length,d.cats.slice());
+    var tip=$('#nvTip');if(tip)tip.textContent=t('noticeCards');
+    var bar=$('#resumeBar');if(bar){var bt=bar.querySelector('button');if(bt)bt.textContent=t('open');}
+  }
   const RAW_BASE='https://raw.githubusercontent.com/pingan-sudong/lawbook-android/lawmanual-webview/';
   const VER_RAW=RAW_BASE+'version.json';
   const VER_PAGES=DATA_SOURCE+'/version.json';
@@ -1736,10 +1790,10 @@ window.__GBFONT_B64='';
   }
   function cardHtml(d,kw,withRadio){
     const dl=getDL()[d.key];
-    const st=isNewLaw(d)?'<span class="lc-tag" style="background:var(--zhu);color:#fff">最新</span>':((d.status==='current')?'<span class="lc-tag ok">现行有效</span>':(d.status&&d.status!=='current'?('<span class="lc-tag">'+esc(statusText[d.status]||d.status)+'</span>'):''));
+    const st=isNewLaw(d)?'<span class="lc-tag" style="background:var(--zhu);color:#fff">'+t('newest')+'</span>':((d.status==='current')?'<span class="lc-tag ok">'+t('inForce')+'</span>':(d.status&&d.status!=='current'?('<span class="lc-tag">'+esc(statusText[d.status]||d.status)+'</span>'):''));
     const title=highlight(d.n,kw);
     const org=esc(orgOf(d));
-    const hitTag=(d._hit==='content'||d._hit==='both')?'<span class="lc-tag hit-tag">正文命中</span>':'';
+    const hitTag=(d._hit==='content'||d._hit==='both')?'<span class="lc-tag hit-tag">'+t('contentHit')+'</span>':'';
     const snHtml=d._snippet?'<div class="lc-snippet">'+highlight(d._snippet,kw)+'</div>':'';
     let fileHtml='';
     if(dl) fileHtml='<div class="dl-file"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6"/></svg><span>'+esc(dl.file||'')+'</span></div>';
@@ -1794,14 +1848,18 @@ window.__GBFONT_B64='';
       const ms=Math.max(0,Math.round(now()-t0));
       $('#homeTip').textContent='找到 '+list.length.toLocaleString()+' 部法规（'+modeName+'：标题 '+nTitle+' · 正文 '+nContent+'） · '+ms+' ms';
     }else{
-      $('#homeTip').textContent='共 '+LAWS.length.toLocaleString()+' 部法规 · 按公布日期排序';
+      $('#homeTip').textContent=LANG==='zh'
+      ? ('共 '+LAWS.length.toLocaleString()+' 部法规 · 按公布日期排序')
+      : ('Total '+LAWS.length.toLocaleString()+' titles · sorted by publication date');
     }
     $('#feed-home').innerHTML=listHtml(list,S.isSearch?S.kw:'',S.isSearch?S.resPage:S.homePage);
     bindPager($('#feed-home'),S.isSearch?'resPage':'homePage',()=>list);
   }
   function renderCate(){
     const list=S.cat==='全部'?sortedLaws():sortedLaws().filter(d=>catOf(d)===S.cat);
-    $('#cateTip').textContent='共 '+list.length.toLocaleString()+' 部法规 · 按公布日期排序';
+    $('#cateTip').textContent=LANG==='zh'
+      ? ('共 '+list.length.toLocaleString()+' 部法规 · 按公布日期排序')
+      : ('Total '+list.length.toLocaleString()+' titles · sorted by publication date');
     $('#feed-cate').innerHTML=listHtml(list,'',S.catePage);
     bindPager($('#feed-cate'),'catePage',()=>list);
     $$('#cateChips .cc').forEach(b=>b.classList.toggle('active',b.dataset.cat===S.cat));
@@ -1819,6 +1877,7 @@ window.__GBFONT_B64='';
     if(S.view==='home')renderHome();
     else if(S.view==='cate')renderCate();
     else if(S.view==='dl')renderDl();
+    applyI18n();
   }
 
   // ---------- 视图切换 ----------
@@ -1925,7 +1984,9 @@ window.__GBFONT_B64='';
     markLawRead('newlaw_'+key,key);
     S.readKey=key;
     $('#dvTitle').textContent=d.n;
-    const info='效力级别：'+(d.level||'—')+'　状态：'+(statusText[d.status]||d.status||'—')+'<br>公布：'+(d.pub||'—')+'　施行：'+(d.from||'—')+'　来源：'+(d.sourceName||'中国法律快查手册');
+    const info=(LANG==='zh'?'效力级别：':'Level: ')+(d.level||'—')+'　'+(LANG==='zh'?'状态：':'Status: ')+(statusText[d.status]||d.status||'—')+'<br>'+
+      (LANG==='zh'?'公布：':'Published: ')+(d.pub||'—')+'　'+(LANG==='zh'?'施行：':'Effective: ')+(d.from||'—')+'　'+
+      (LANG==='zh'?'来源：':'Source: ')+(d.sourceName||'中国法律快查手册')+(LANG==='en'?'<br>'+t('originalNote'):'');
     $('#dvBody').innerHTML='<div class="dv-info" id="dvInfo"></div><div class="dv-none">正在获取全文…</div>';
     $('#dvInfo').innerHTML=info;
     $('#docview').style.display='flex';
@@ -1981,8 +2042,9 @@ window.__GBFONT_B64='';
     var bar=document.createElement('div');
     bar.id='resumeBar';
     bar.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.55rem .8rem;margin:0 0 .5rem;border:1px solid var(--line);border-radius:.55rem;background:var(--card);font-size:.82rem';
-    bar.innerHTML='<span style="color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">继续阅读《'+esc(d.n)+'》</span>'+
-      '<button type="button" style="flex:none;border:0;background:var(--zhu);color:#fff;padding:.3rem .7rem;border-radius:.4rem;font-size:.78rem">打开</button>';
+    bar.innerHTML='<span style="color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+
+      (LANG==='zh'?'继续阅读《'+esc(d.n)+'》':t('resume')+': '+esc(d.n))+'</span>'+
+      '<button type="button" style="flex:none;border:0;background:var(--zhu);color:#fff;padding:.3rem .7rem;border-radius:.4rem;font-size:.78rem">'+t('open')+'</button>';
     bar.querySelector('button').onclick=function(){RESUME_Y=o.y||0;openDoc(o.k);};
     tip.parentNode.insertBefore(bar,tip);
   }
@@ -2507,6 +2569,7 @@ window.__GBFONT_B64='';
 
   // ---------- 事件 ----------
   function bind(){
+    var lb=$('#langBtn');if(lb)lb.onclick=function(){setLang(LANG==='zh'?'en':'zh',true);};
     // 搜索：Everything 风格即时索引过滤，输入即出结果，不打断输入焦点
     var kwInput=$('#kw'),kwClear=$('#kwClear'),kwTimer=null;
     function runLiveSearch(){
@@ -2540,7 +2603,7 @@ window.__GBFONT_B64='';
       else $('#kw').focus();
     });
     // 设置按钮
-    $('.set-btn').onclick=()=>switchView('set');
+    $$('.set-btn').forEach(function(b){if(b.id!=='langBtn')b.onclick=()=>switchView('set');});
     // Tab
     $$('#tabbar button').forEach(b=>b.onclick=()=>{
       if(b.dataset.view==='set')return;
@@ -3776,7 +3839,7 @@ window.__GBFONT_B64='';
     S.fontSize=lsGet('law_fs',1);S.lineHeight=lsGet('law_lh',1);S.theme=lsGet('law_theme','light');
     var ok=await bootShell();
     applyRevisionCache();
-    applyPrefs();csRender();initStats();bind();verBind();switchView('home');renderResumeBar();gbInitNotices();ydInit();
+    applyPrefs();initLang();csRender();initStats();bind();verBind();switchView('home');renderResumeBar();gbInitNotices();ydInit();
     bindAutoSync();
     setTimeout(function(){ydMaybeAutoFill(window.__GAP_INFO);},1200);
     setTimeout(function(){autoSync(false,'start');},600);

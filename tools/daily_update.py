@@ -8,7 +8,7 @@
 
 无新增时退出码 0 且不改动任何文件，避免无意义提交。
 """
-import os, re, io, sys, json, gzip, base64, html, datetime, urllib.request, urllib.parse
+import os, re, io, sys, json, gzip, base64, html, datetime, email.message, urllib.request, urllib.parse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOLS = os.path.dirname(os.path.abspath(__file__))
@@ -53,14 +53,49 @@ def is_law_title(t):
     return False
 
 
+def beijing_today():
+    """按北京时间（UTC+8）计算日期，与办公布日、状态刷新口径一致"""
+    tz = datetime.timezone(datetime.timedelta(hours=8))
+    return datetime.datetime.now(tz).strftime('%Y-%m-%d')
+
+
+def atomic_write(path, content, binary=False):
+    """按 Python 官方文件规范：显式 UTF-8、with 关闭、同目录临时文件 + fsync + os.replace 原子替换"""
+    d = os.path.dirname(os.path.abspath(path))
+    os.makedirs(d, exist_ok=True)
+    tmp = path + '.tmp'
+    if binary:
+        with io.open(tmp, 'wb') as f:
+            f.write(content)
+            f.flush()
+            os.fsync(f.fileno())
+    else:
+        with io.open(tmp, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(content)
+            f.flush()
+            os.fsync(f.fileno())
+    os.replace(tmp, path)
+
+
 def fetch(url, timeout=25):
     req = urllib.request.Request(url, headers=UA)
     with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read().decode('utf-8', 'replace')
+        raw = r.read()
+        m = email.message.Message()
+        m['content-type'] = r.headers.get('Content-Type', '')
+        enc = m.get_content_charset() or 'utf-8'
+        try:
+            return raw.decode(enc)
+        except UnicodeDecodeError:
+            # 绝不静默 replace 成 U+FFFD 造成乱码入库；无法解码直接抛错
+            return raw.decode('utf-8')
 
 
 def fetch_json(url, timeout=25):
-    return json.loads(fetch(url, timeout))
+    """按 RFC 8259 把字节流直接交给 json.loads 解码，避免中途转码失真"""
+    req = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read())
 
 
 def load_index():
@@ -191,7 +226,7 @@ def write_gap_info(info):
         if os.path.exists(p):
             cd = json.loads(io.open(p, encoding='utf-8').read())
             cd['gapInfo'] = info
-            io.open(p, 'w', encoding='utf-8').write(json.dumps(cd, ensure_ascii=False))
+            atomic_write(p, json.dumps(cd, ensure_ascii=False))
     except Exception as e:
         print('[warn] 写入 gapInfo 失败:', e)
 
@@ -204,7 +239,7 @@ def main():
     no_yuandian = ('--no-yuandian' in argv) or os.environ.get('YUANDIAN_DISABLED') == '1'
     force_yuandian = '--force-yuandian' in argv
     skip_custom = '--skip-custom' in argv
-    today = datetime.datetime.now().strftime('%Y-%m-%d')
+    today = beijing_today()
 
     # 阶段 1：31 个省级人大官网 + 用户自定义源（官方渠道）
     if not skip_custom:
@@ -269,16 +304,16 @@ def main():
         data['total'] = len(data['laws'])
         s = s.replace(d_b64, pack(data), 1)
         s = s.replace(ft_b64, pack(full), 1)
-        io.open(INDEX, 'w', encoding='utf-8').write(s)
+        atomic_write(INDEX, s)
 
         os.makedirs(os.path.dirname(DATA_OUT), exist_ok=True)
-        io.open(DATA_OUT, 'w', encoding='utf-8').write(json.dumps(added, ensure_ascii=False, indent=2))
-        io.open(DELTA_OUT, 'w', encoding='utf-8').write(json.dumps({
+        atomic_write(DATA_OUT, json.dumps(added, ensure_ascii=False, indent=2))
+        atomic_write(DELTA_OUT, json.dumps({
             'generated': today, 'count': len(added), 'items': added
         }, ensure_ascii=False, indent=2))
         state['lastDate'] = max([last_date] + [x['date'] for x in added])
         state['knownTitles'] = sorted(known | set(x['title'] for x in added))
-        io.open(STATE_OUT, 'w', encoding='utf-8').write(json.dumps(state, ensure_ascii=False, indent=2))
+        atomic_write(STATE_OUT, json.dumps(state, ensure_ascii=False, indent=2))
         print('        已并入', len(added), '部新法规，同步基线', state['lastDate'])
     else:
         print('        官方源无新增法规。')
@@ -318,7 +353,7 @@ def main():
     }
     write_gap_info(gap_info)
     state['gapInfo'] = gap_info
-    io.open(STATE_OUT, 'w', encoding='utf-8').write(json.dumps(state, ensure_ascii=False, indent=2))
+    atomic_write(STATE_OUT, json.dumps(state, ensure_ascii=False, indent=2))
 
     # 阶段 3.5：核实新闻中提及的法规（本地/官方包检索 → 元典限量兜底，仅真实条文才入库）
     try:
@@ -365,7 +400,7 @@ def main():
             'dedupe': len(rev.get('dedupe', [])),
         }
         os.makedirs(os.path.join(ROOT, 'web', 'data'), exist_ok=True)
-        io.open(os.path.join(ROOT, 'web', 'data', 'sync.json'), 'w', encoding='utf-8').write(
+        atomic_write(os.path.join(ROOT, 'web', 'data', 'sync.json'),
             json.dumps(sync_meta, ensure_ascii=False, indent=2) + '\n')
         print('[阶段4.5] 数据修订层', rev.get('revision'), '| upserts', len(rev.get('upserts', [])))
     except Exception as e:
@@ -380,7 +415,8 @@ def main():
             dst = os.path.join(ROOT, rel)
             if os.path.exists(src):
                 os.makedirs(os.path.dirname(dst), exist_ok=True)
-                io.open(dst, 'wb').write(io.open(src, 'rb').read())
+                with io.open(src, 'rb') as _sf:
+                    atomic_write(dst, _sf.read(), True)
         print('[阶段5] 已同步 GitHub Pages 根目录副本')
     except Exception as e:
         print('[阶段5] 同步 Pages 根目录失败：', e)

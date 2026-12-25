@@ -1521,7 +1521,7 @@ window.__GBFONT_B64='';
   // 说明：已不再依赖 api.github.com（国内不可达），同步摘要改走 data/sync.json 多通道
   // 版本真相源：raw 立即生效，Pages 作 CDN 兜底；与 build.gradle 同步
   const APP_VERSION='1.0.24', APP_VERSION_CODE=25;
-  const RAW_BASE='https://github.com/pingan-sudong/lawbook-android/raw/refs/heads/lawmanual-webview/';
+  const RAW_BASE='https://raw.githubusercontent.com/pingan-sudong/lawbook-android/lawmanual-webview/';
   const VER_RAW=RAW_BASE+'version.json';
   const VER_PAGES=DATA_SOURCE+'/version.json';
 
@@ -2123,7 +2123,7 @@ window.__GBFONT_B64='';
     'https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@f93a92d/',
     'https://gcore.jsdelivr.net/gh/pingan-sudong/lawbook-android@f93a92d/'
   ];
-  var SYNC_BASES=[RAW_BASE,DATA_SOURCE+'/'].concat(CDN_BASES,[
+  var SYNC_BASES=[DATA_SOURCE+'/',RAW_BASE].concat(CDN_BASES,[
     'https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@lawmanual-webview/',
     'https://gcore.jsdelivr.net/gh/pingan-sudong/lawbook-android@lawmanual-webview/'
   ]);

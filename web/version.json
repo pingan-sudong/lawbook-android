@@ -8,7 +8,7 @@
     "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@bd5bd59/lawmanual-webview.apk",
     "https://gcore.jsdelivr.net/gh/pingan-sudong/lawbook-android@bd5bd59/lawmanual-webview.apk"
   ],
-  "apkMd5": "1a8e362e487b16724e7c8c3cd6a99e80",
+  "apkMd5": "d493181ff2d74cbf79f26361049d572e",
   "apkSize": 2118418,
   "changelog": "网页版数据路径修复：空壳前端与后端 11 包对齐仓库根；全自动同步（启动/回前台/网络恢复/定时）+ 逐条增量补丁；Everything 式内存索引即时检索；首选通道切换至不钉旧端点；修复 IndexedDB 缓存主键",
   "minVersionCode": 1

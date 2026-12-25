@@ -1,15 +1,15 @@
 {
-  "versionCode": 32,
-  "versionName": "1.0.31",
+  "versionCode": 33,
+  "versionName": "1.0.32",
   "date": "2026-12-25",
   "apkUrl": "https://pingan-sudong.github.io/lawbook-android/lawmanual-webview.apk",
-  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@f1a73141a438a34b23976bc0d8b61e0791944244/lawmanual-webview.apk",
+  "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@ad9a45dbb7c44d256582e963b3eb1c0cd6ae0a9e/lawmanual-webview.apk",
   "apkMirrors": [
-    "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@f1a73141a438a34b23976bc0d8b61e0791944244/lawmanual-webview.apk",
-    "https://gcore.jsdelivr.net/gh/pingan-sudong/lawbook-android@f1a73141a438a34b23976bc0d8b61e0791944244/lawmanual-webview.apk"
+    "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@ad9a45dbb7c44d256582e963b3eb1c0cd6ae0a9e/lawmanual-webview.apk",
+    "https://gcore.jsdelivr.net/gh/pingan-sudong/lawbook-android@ad9a45dbb7c44d256582e963b3eb1c0cd6ae0a9e/lawmanual-webview.apk"
   ],
-  "apkMd5": "c6cc56e07c2e9419a48411929069494c",
-  "apkSize": 5459629,
-  "changelog": "参照 Apple HIG 与 App Store 审核指南加固预置离线包容器：启动不再索取存储权限、仅在真正导出时按需申请；关闭 file:// 跨源访问并补 nosniff 响应头；启动窗口与首屏同色、提供 7 天内继续阅读入口恢复离开位置；仅下发只读数据与清单校验、不热更代码，安装打开即全量 33,859 部法规，后台按 size+MD5 静默增量切换",
+  "apkMd5": "c18f10fb70e1ffe4121d7b76b1a0e485",
+  "apkSize": 5463329,
+  "changelog": "按 Android 官方 WebResourceResponse 与 Apple HIG 通道整改：MIME 与 encoding 严格分离、字体传 null、补默认 UTF-8 编码、缺失资源返回 404，消除中文乱码隐患；按 Android 13+ LocaleManager / 低版本 attachBaseContext 官方通道落地中英文界面切换，法规正文保留中文原文；Python 同步脚本按标准库规范改为严格按响应 charset 解码、UTF-8 原子写入与北京时间日期",
   "minVersionCode": 1
 }

@@ -52,6 +52,9 @@ button,input{font-family:inherit}
 .search-inner .s-icon svg{width:1.15rem;height:1.15rem;stroke:var(--ink-3);fill:none;stroke-width:2}
 .search-inner input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font-size:.9rem}
 .search-inner input::placeholder{color:var(--ink-3)}
+.s-clear{display:none;flex:0 0 auto;border:0;background:var(--line);color:var(--ink-2);
+  width:1.3rem;height:1.3rem;line-height:1.2rem;border-radius:50%;font-size:.95rem;cursor:pointer;padding:0}
+.s-clear.show{display:block}
 .s-btn{border:0;background:linear-gradient(160deg,#9E2020,#8B1A1A);color:#fff;
   font-size:.9rem;font-weight:600;padding:.6rem 1.1rem;border-radius:.55rem;cursor:pointer;white-space:nowrap}
 .s-btn:active{filter:brightness(.92)}
@@ -352,7 +355,8 @@ body{position:relative;font-size:1rem;width:min(100%,920px);max-width:920px;marg
 <div class="searchbar">
   <div class="search-inner">
     <span class="s-icon"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg></span>
-    <input autocomplete="off" id="kw" type="text" placeholder="搜索法规名称或正文关键词，如“违约金”">
+    <input autocomplete="off" id="kw" type="text" placeholder="即时查找：违约金  标题:条例  !失效  2026  （空格且 | 或 ! 排除 * 通配）">
+    <button class="s-clear" id="kwClear" type="button" title="清空">×</button>
     <button class="s-btn" id="searchBtn">搜索</button>
   </div>
   <div class="search-modes" id="searchModes">
@@ -1516,7 +1520,7 @@ window.__GBFONT_B64='';
   const DATA_SOURCE='https://pingan-sudong.github.io/lawbook-android';
   // 说明：已不再依赖 api.github.com（国内不可达），同步摘要改走 data/sync.json 多通道
   // 版本真相源：raw 立即生效，Pages 作 CDN 兜底；与 build.gradle 同步
-  const APP_VERSION='1.0.23', APP_VERSION_CODE=24;
+  const APP_VERSION='1.0.24', APP_VERSION_CODE=25;
   const RAW_BASE='https://raw.githubusercontent.com/pingan-sudong/lawbook-android/lawmanual-webview/';
   const VER_RAW=RAW_BASE+'version.json';
   const VER_PAGES=DATA_SOURCE+'/version.json';
@@ -1527,7 +1531,16 @@ window.__GBFONT_B64='';
   function $(s,r){return (r||document).querySelector(s);}
   function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-  function highlight(s,kw){const e=esc(s);if(!kw)return e;const q=esc(kw);try{return e.replace(new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<mark>$1</mark>');}catch(x){return e;}}
+  function highlight(s,kw){
+    const e=esc(s);if(!kw)return e;
+    var terms=String(kw).match(/"[^"]+"|[^\s|]+/g)||[];
+    terms=terms.map(function(t){return t.replace(/^["!-]+/,'').replace(/["*?]+$/,'').replace(/^(title|t|content|c|org|dept|level|cat|status|state|year|date):/i,'');})
+      .filter(function(t){return t.length>0;});
+    if(!terms.length)return e;
+    terms.sort(function(a,b){return b.length-a.length;});
+    try{return e.replace(new RegExp('('+terms.map(function(t){return t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}).join('|')+')','gi'),'<mark>$1</mark>');}
+    catch(x){return e;}
+  }
   function lsGet(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
   function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
   function getDL(){return lsGet('law_downloaded',{});}
@@ -1587,6 +1600,36 @@ window.__GBFONT_B64='';
     contentIndexDirty=false;
     return CONTENT_INDEX;
   }
+  // 单条正文更新时增量维护索引，避免重建全库
+  function updateContentIndex(key,obj){
+    if(!key)return;
+    var txt=ftText(obj);
+    if(txt){CONTENT_INDEX.keys[key]=txt.toLowerCase();CONTENT_INDEX.docs[key]=txt;}
+    else{delete CONTENT_INDEX.keys[key];delete CONTENT_INDEX.docs[key];}
+    CONTENT_INDEX.count=Object.keys(CONTENT_INDEX.keys).length;
+  }
+  // Everything 风格：启动后一次性把 36,432 部法规的检索字段装进内存，逐字过滤只在内存中进行
+  var LAW_IDX=null,lawIndexDirty=true;
+  function buildLawIndex(){
+    var rows=sortedLaws(),n=rows.length;
+    LAW_IDX={rows:rows,titleLow:new Array(n),orgLow:new Array(n),metaLow:new Array(n),
+             pub:new Array(n),levelLow:new Array(n),statusLow:new Array(n)};
+    for(var i=0;i<n;i++){
+      var d=rows[i],o=String(orgOf(d)||'');
+      LAW_IDX.titleLow[i]=(String(d.n||'')+' '+String(d.key||'')+' '+o).toLowerCase();
+      LAW_IDX.orgLow[i]=o.toLowerCase();
+      LAW_IDX.metaLow[i]=[d.level||'',d.cat6||'',d.status||'',d.pub||'',d.from||''].join(' ').toLowerCase();
+      LAW_IDX.pub[i]=String(d.pub||'');
+      LAW_IDX.levelLow[i]=String(d.level||d.cat6||'').toLowerCase();
+      LAW_IDX.statusLow[i]=String(d.status||'').toLowerCase();
+    }
+    lawIndexDirty=false;
+    return LAW_IDX;
+  }
+  function getLawIndex(){
+    if(lawIndexDirty||!LAW_IDX||LAW_IDX.rows.length!==LAWS.length)buildLawIndex();
+    return LAW_IDX;
+  }
   function snippetOf(text,lower,q,win){
     const idx=lower.indexOf(q);
     if(idx<0)return '';
@@ -1596,42 +1639,77 @@ window.__GBFONT_B64='';
     if(b<text.length){const sp=text.indexOf('\n',b);if(sp>0&&sp<b+30)b=sp;}
     return (a>0?'…':'')+text.slice(a,b).replace(/\s+/g,' ')+(b<text.length?'…':'');
   }
-  // mode: 'title' 仅标题/机构/标识 | 'content' 仅正文 | 'all' 标题+正文（标题命中优先）
+  // Everything 风格查询语法：空格=且 | =或 ! / - =排除 "短语" * ? 通配
+  // 字段限定：title:(t:) content:(c:) org:(dept:) level:(cat:) status:(state:) year:(date:)
+  // mode: 'title' 仅标题/机构 | 'content' 仅正文 | 'all' 标题+正文（标题命中优先）
+  var QFIELD={title:1,t:1,content:2,c:2,org:3,dept:3,level:4,cat:4,status:5,state:5,year:6,date:6};
+  function parseQuery(raw){
+    var groups=String(raw||'').trim().split('|').map(function(g){
+      var terms=[],re=/"([^"]+)"|(\S+)/g,m;
+      while((m=re.exec(g))!==null){
+        var tok=m[1]||m[2]||'',neg=false,field=0,val=tok,wild=false,rx=null;
+        if(/^[!-]/.test(val)){neg=true;val=val.slice(1);}
+        if(!neg&&m[1]!==undefined&&/^[!-]/.test(g.slice(Math.max(0,m.index-1),m.index+1)))neg=true;
+        var fm=/^(title|t|content|c|org|dept|level|cat|status|state|year|date):(.*)$/i.exec(val);
+        if(fm){field=QFIELD[fm[1].toLowerCase()]||0;val=fm[2];}
+        if(!val)continue;
+        if(/[?*]/.test(val)){
+          wild=true;
+          try{rx=new RegExp(val.toLowerCase().replace(/[.+^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'.*').replace(/\?/g,'.'));}
+          catch(e){wild=false;}
+        }
+        terms.push({val:val.toLowerCase(),neg:neg,field:field,wild:wild,rx:rx});
+      }
+      return terms;
+    }).filter(function(g){return g.length;});
+    return groups;
+  }
+  function textMatch(text,t){
+    return t.wild&&t.rx?t.rx.test(text):text.indexOf(t.val)>=0;
+  }
+  function termFieldText(t,i,titleText,contentText,idx){
+    var f=t.field;
+    if(f===1)return titleText;
+    if(f===2)return contentText;
+    if(f===3)return idx.orgLow[i];
+    if(f===4)return idx.levelLow[i]+' '+idx.metaLow[i];
+    if(f===5)return idx.statusLow[i]+' '+idx.metaLow[i];
+    if(f===6)return idx.pub[i];
+    return null;
+  }
   function searchLaws(kw,mode){
-    const q=(kw||'').trim().toLowerCase();
-    if(!q)return sortedLaws();
-    const m=mode||S.searchMode||'all';
-    const base=sortedLaws(),byKey={};
-    base.forEach(d=>{byKey[d.key]=d;});
-    const titleHits=[],contentHits=[];
-    if(m==='title'||m==='all'){
-      base.forEach(d=>{
-        if(d.n.toLowerCase().indexOf(q)>=0||d.key.toLowerCase().indexOf(q)>=0||orgOf(d).toLowerCase().indexOf(q)>=0)
-          titleHits.push(Object.assign({},d,{_hit:'title',_snippet:''}));
-      });
+    var groups=parseQuery(kw);
+    if(!groups.length)return getLawIndex().rows;
+    var idx=getLawIndex(),ci=syncContentIndex(),m=mode||S.searchMode||'all';
+    var positive=[];
+    groups.forEach(function(g){g.forEach(function(t){if(!t.neg)positive.push(t);});});
+    var first=positive[0],out=[],rows=idx.rows;
+    for(var i=0;i<rows.length;i++){
+      var d=rows[i],titleText=idx.titleLow[i],contentText=ci.keys[d.key]||'';
+      var scopeText=(m==='title')?titleText:(m==='content')?contentText:(titleText+'\n'+contentText);
+      var matchedAny=false,hitTitle=false,hitContent=false;
+      for(var gi=0;gi<groups.length;gi++){
+        var g=groups[gi],gok=true;
+        for(var ti=0;ti<g.length;ti++){
+          var t=g[ti],txt=termFieldText(t,i,titleText,contentText,idx);
+          if(txt===null)txt=scopeText;
+          var matched=textMatch(txt,t);
+          if(t.neg){if(matched){gok=false;break;}continue;}
+          if(!matched){gok=false;break;}
+          if(textMatch(titleText,t))hitTitle=true;
+          if(textMatch(contentText,t))hitContent=true;
+        }
+        if(gok){matchedAny=true;break;}
+      }
+      if(!matchedAny)continue;
+      var hit=hitTitle?(hitContent?'both':'title'):'content';
+      var snip='';
+      if(first&&contentText&&!hitTitle)snip=snippetOf(ci.docs[d.key]||'',contentText,first.val);
+      out.push(Object.assign({},d,{_hit:hit,_snippet:snip}));
     }
-    if(m==='content'||m==='all'){
-      const idx=syncContentIndex();
-      Object.keys(idx.keys).forEach(k=>{
-        const low=idx.keys[k];
-        if(low.indexOf(q)<0)return;
-        const d=byKey[k]||LAWS.find(x=>x.key===k);
-        if(!d)return;
-        contentHits.push(Object.assign({},d,{_hit:'content',_snippet:snippetOf(idx.docs[k],low,q)}));
-      });
-      contentHits.sort((a,b)=>(b.pub||'').localeCompare(a.pub||''));
-    }
-    if(m==='content')return contentHits;
-    if(m==='title')return titleHits;
-    const tByKey={};titleHits.forEach(d=>{tByKey[d.key]=d;});
-    contentHits.forEach(c=>{
-      const t=tByKey[c.key];
-      if(t){t._hit='both';t._snippet=t._snippet||c._snippet;}
-      else{tByKey[c.key]=c;titleHits.push(c);}
-    });
-    const rank={both:0,title:1,content:2};
-    titleHits.sort((a,b)=>(rank[a._hit]||2)-(rank[b._hit]||2));
-    return titleHits;
+    var rank={both:0,title:1,content:2};
+    out.sort(function(a,b){return (rank[a._hit]||2)-(rank[b._hit]||2);});
+    return out;
   }
 
   // ---------- 顶部统计 ----------
@@ -1693,15 +1771,18 @@ window.__GBFONT_B64='';
 
   // ---------- 各页渲染 ----------
   function renderHome(){
-    const list=S.isSearch?searchLaws(S.kw,S.searchMode):sortedLaws();
+    const now=()=>(window.performance&&performance.now)?performance.now():Date.now();
+    const t0=now();
+    const list=S.isSearch?searchLaws(S.kw,S.searchMode):getLawIndex().rows;
     const idx=syncContentIndex();
     const scope=$('#searchScopeNote');
-    if(scope)scope.textContent='正文库已收录 '+idx.count.toLocaleString()+' 部 · 打开法规可缓存正文';
+    if(scope)scope.textContent='即时内存索引 · 正文库 '+idx.count.toLocaleString()+' 部 · 空格且 | 或 ! 排除 "短语" * 通配';
     if(S.isSearch){
       const nTitle=S.searchMode==='content'?0:list.filter(d=>d._hit==='title'||d._hit==='both').length;
       const nContent=S.searchMode==='title'?0:list.filter(d=>d._hit==='content'||d._hit==='both').length;
       const modeName={all:'全部',title:'按标题',content:'按正文'}[S.searchMode]||'全部';
-      $('#homeTip').textContent='找到 '+list.length.toLocaleString()+' 部法规（'+modeName+'：标题 '+nTitle+' · 正文 '+nContent+'）';
+      const ms=Math.max(0,Math.round(now()-t0));
+      $('#homeTip').textContent='找到 '+list.length.toLocaleString()+' 部法规（'+modeName+'：标题 '+nTitle+' · 正文 '+nContent+'） · '+ms+' ms';
     }else{
       $('#homeTip').textContent='共 '+LAWS.length.toLocaleString()+' 部法规 · 按公布日期排序';
     }
@@ -1943,7 +2024,7 @@ window.__GBFONT_B64='';
     var blk=cleanLawBlocks(data.blocks);
     if(!blk.length)blk=data.blocks;
     var obj={title:data.title||'',url:data.url||'',source:data.source||'',blocks:blk,dataRev:revTag||'',ts:Date.now()};
-    FT[key]=obj;contentIndexDirty=true;
+    FT[key]=obj;contentIndexDirty=true;updateContentIndex(key,obj);
     try{var c=getFTCache();c[key]=obj;lsSetWarn(FT_CACHE_KEY,c);}catch(e){}
     idbSet(key,obj);
     return true;
@@ -2373,9 +2454,30 @@ window.__GBFONT_B64='';
 
   // ---------- 事件 ----------
   function bind(){
-    // 搜索
+    // 搜索：Everything 风格即时索引过滤，输入即出结果，不打断输入焦点
+    var kwInput=$('#kw'),kwClear=$('#kwClear'),kwTimer=null;
+    function runLiveSearch(){
+      const kw=kwInput.value.trim();
+      if(kwClear)kwClear.classList.toggle('show',!!kwInput.value.length);
+      S.kw=kw;S.isSearch=!!kw;S.resPage=1;
+      if(S.view!=='home')switchView('home');
+      else renderHome();
+    }
+    function doSearch(){clearTimeout(kwTimer);runLiveSearch();kwInput.focus();}
+    kwInput.addEventListener('input',function(){clearTimeout(kwTimer);kwTimer=setTimeout(runLiveSearch,60);});
+    kwInput.addEventListener('keydown',function(e){
+      if(e.key==='Enter'){e.preventDefault();doSearch();}
+      else if(e.key==='Escape'){kwInput.value='';doSearch();kwInput.blur();}
+    });
+    if(kwClear)kwClear.onclick=function(){kwInput.value='';doSearch();kwInput.focus();};
     $('#searchBtn').onclick=doSearch;
-    $('#kw').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch();});
+    document.addEventListener('keydown',function(e){
+      var tag=(e.target&&e.target.tagName)||'';
+      if(tag==='INPUT'||tag==='TEXTAREA')return;
+      if(e.key==='/'||((e.ctrlKey||e.metaKey)&&String(e.key||'').toLowerCase()==='f')){
+        e.preventDefault();kwInput.focus();kwInput.select();
+      }
+    });
     function syncModeBtns(){
       $$('#searchModes .sm').forEach(b=>b.classList.toggle('active',b.dataset.mode===S.searchMode));
     }
@@ -2384,12 +2486,6 @@ window.__GBFONT_B64='';
       if(S.isSearch)renderHome();
       else $('#kw').focus();
     });
-    function doSearch(){
-      const kw=$('#kw').value.trim();
-      if(!kw){S.isSearch=false;S.kw='';switchView('home');return;}
-      S.isSearch=true;S.kw=kw;S.resPage=1;switchView('home');
-      setTimeout(()=>$('#kw').blur(),100);
-    }
     // 设置按钮
     $('.set-btn').onclick=()=>switchView('set');
     // Tab
@@ -3492,7 +3588,7 @@ window.__GBFONT_B64='';
     rebuildLawsFromD();
     applyFlkDelta();
     FT_KEYS=Object.keys(FT);
-    contentIndexDirty=true;
+    contentIndexDirty=true;lawIndexDirty=true;
     window.APP_LAWS=LAWS;
     window.APP_FULLTEXT=FT;
   }
@@ -3544,6 +3640,7 @@ window.__GBFONT_B64='';
         hint.textContent='自动同步已开启：启动、回到前台、网络恢复及每 10 分钟自动检查；仅当数据中心发布新数据包时下载更新。';
     }
     setTimeout(loadShellFont,300);
+    try{buildLawIndex();syncContentIndex();}catch(e){}   // 内存索引预热，首次输入即毫秒级
     return !!(window.APP_DATA&&window.APP_DATA.laws&&window.APP_DATA.laws.length);
   }
 

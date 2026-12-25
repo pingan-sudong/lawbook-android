@@ -1,6 +1,6 @@
 {
-  "versionCode": 24,
-  "versionName": "1.0.23",
+  "versionCode": 25,
+  "versionName": "1.0.24",
   "date": "2026-12-25",
   "apkUrl": "https://pingan-sudong.github.io/lawbook-android/lawmanual-webview.apk",
   "apkMirror": "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@4ed566a/lawmanual-webview.apk",
@@ -8,8 +8,8 @@
     "https://cdn.jsdelivr.net/gh/pingan-sudong/lawbook-android@4ed566a/lawmanual-webview.apk",
     "https://gcore.jsdelivr.net/gh/pingan-sudong/lawbook-android@4ed566a/lawmanual-webview.apk"
   ],
-  "apkMd5": "7907487646afeb8e6ca857ca8bdea412",
-  "apkSize": 2116430,
-  "changelog": "架构重构：前端空壳化（7.2MB→756KB，数据全部由后端生产）；启动/回前台/网络恢复/定时全自动同步；逐条增量补丁（单条更新只下几十 KB，不下 2.9MB 全量包）；修复 IndexedDB 缓存主键导致的写入失败",
+  "apkMd5": "d9efe1d1166ca559ae230a42075cd167",
+  "apkSize": 2118414,
+  "changelog": "借鉴 Everything 重构查找：内存索引一次性预热、输入即时过滤（10~15ms）、空格且/|或/!排除/\"短语\"/*?通配、title/content/org/level/status/year 字段限定、结果计数与耗时、/ 与 Esc 快捷键；保留空壳架构与全自动增量同步",
   "minVersionCode": 1
 }
